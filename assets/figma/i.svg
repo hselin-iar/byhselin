@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="121.2" height="32.4" viewBox="0 0 121.2 32.4" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="i &#194;&#183; Ink">
+<mask id="mask0_0_48" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="-1" width="122" height="34">
+<g id="i &#194;&#183; Pen paths">
+<path id="Stem" d="M99.3479 7.77611V23.9041" stroke-width="4.38" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Dot" d="M99.3719 1.58434V2.28034" stroke-width="4.14" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_48)">
+<path id="i &#194;&#183; Original outline" d="M97.5566 1.92962C97.5566 1.41122 97.7294 0.988818 98.075 0.662418C98.4206 0.316818 98.8526 0.144018 99.371 0.144018C99.8894 0.144018 100.321 0.316818 100.667 0.662418C101.013 0.988818 101.185 1.41122 101.185 1.92962C101.185 2.44802 101.013 2.88002 100.667 3.22562C100.321 3.57122 99.8894 3.74402 99.371 3.74402C98.8526 3.74402 98.4206 3.57122 98.075 3.22562C97.7294 2.88002 97.5566 2.44802 97.5566 1.92962ZM98.0174 7.77602H100.667V23.904H98.0174V7.77602Z" fill="#1A1A1A"/>
+</g>
+</g>
+</svg>

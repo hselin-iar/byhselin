@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="121.2" height="32.4" viewBox="0 0 121.2 32.4" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="y &#194;&#183; Ink">
+<mask id="mask0_0_127" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="122" height="35">
+<g id="y &#194;&#183; Pen paths">
+<path id="Short arm" d="M19.1404 7.77611L26.3044 22.1641" stroke-width="4.86" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Long arm" d="M33.5039 7.77611L21.5999 31.6801" stroke-width="4.92" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_127)">
+<path id="y &#194;&#183; Original outline" d="M24.7461 22.2625L17.6037 7.77611H20.6853L26.3013 19.4977L31.9749 7.77611H35.0277L23.0757 31.6801H20.1093L24.7461 22.2625Z" fill="#1A1A1A"/>
+</g>
+</g>
+</svg>

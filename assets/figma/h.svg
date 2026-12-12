@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="121.2" height="32.4" viewBox="0 0 121.2 32.4" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="h &#194;&#183; Ink">
+<mask id="mask0_0_208" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="-3" width="122" height="36">
+<g id="h &#194;&#183; Pen paths">
+<path id="Stem" d="M38.6642 0.000109442V23.9041" stroke-width="4.56" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Arch" d="M38.6642 15.9C38.6642 11.28 41.4602 8.61604 45.6242 8.61604C49.8242 8.61604 52.2242 11.376 52.2242 15.876V23.904" stroke-width="4.62" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_208)">
+<path id="h &#194;&#183; Original outline" d="M40.0043 9.84971C40.6763 9.00491 41.5115 8.38091 42.5099 7.97771C43.5275 7.55531 44.6507 7.34411 45.8795 7.34411C47.0123 7.34411 48.0491 7.52651 48.9899 7.89131C49.9307 8.25611 50.7371 8.79371 51.4091 9.50411C52.1003 10.1953 52.6283 11.0689 52.9931 12.1249C53.3771 13.1617 53.5691 14.3617 53.5691 15.7249V23.9041H50.8907V15.8113C50.8907 13.9681 50.4011 12.5185 49.4219 11.4625C48.4619 10.3873 47.1371 9.84971 45.4475 9.84971C43.7579 9.84971 42.4235 10.3873 41.4443 11.4625C40.4843 12.5185 40.0043 13.9681 40.0043 15.8113V23.9041H37.3259V0.000109442H40.0043V9.84971Z" fill="#1A1A1A"/>
+</g>
+</g>
+</svg>

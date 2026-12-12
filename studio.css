@@ -1,0 +1,165 @@
+/* The service shortcuts sit across a single horizontal ruler. */
+:root {--tool-height:clamp(112px,10vw,168px)}
+.services {scroll-margin-top:var(--tool-height)}
+.tool-strip:not([hidden]) {
+  position:relative;z-index:2;display:grid;place-items:center;
+  height:var(--tool-height);background:white;
+}
+.tool-strip:before {
+  content:"";position:absolute;inset:auto 0;height:17px;
+  background:
+    repeating-linear-gradient(90deg,#888 0 1px,transparent 1px 100px),
+    repeating-linear-gradient(90deg,#aaa 0 1px,transparent 1px 50px) bottom/100% 11px no-repeat,
+    repeating-linear-gradient(90deg,#bbb 0 1px,transparent 1px 10px) bottom/100% 6px no-repeat;
+  border-bottom:1px solid #aaa;
+}
+.toolbox {
+  --key:clamp(44px,3.45vw,64px);
+  position:relative;z-index:1;display:flex;gap:4px;padding:7px;
+  border-radius:17px;background:#252525;color:white;
+  box-shadow:0 0 0 1px #101010,0 4px 12px #0002,inset 0 1px #ffffff36;
+}
+.toolbox button {
+  position:relative;display:flex;justify-content:center;align-items:center;
+  width:calc(1.3 * var(--key));height:var(--key);border-radius:10px;
+}
+.toolbox button:not(:last-child):after {
+  content:"";width:5px;height:5px;rotate:45deg;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;margin:-3px 0 0 9px;
+}
+.toolbox button:last-child {width:var(--key);margin-left:11px}
+.toolbox:after {
+  content:"";position:absolute;inset:25% calc(var(--key) + 14px) 25% auto;
+  width:1px;background:#555;
+}
+.toolbox button:hover {background:#414141}
+.toolbox button[aria-pressed=true] {background:#087de4}
+.toolbox button:focus-visible {outline:2px solid var(--yellow);outline-offset:1px}
+.toolbox button:before {
+  content:attr(aria-label);position:absolute;bottom:calc(100% + 14px);
+  background:var(--black);color:white;font:15px/1 var(--font-body);white-space:nowrap;
+  padding:.66em .84em;border-radius:8px;pointer-events:none;visibility:hidden;
+}
+.toolbox button:focus-visible:before {visibility:visible}
+@media(hover:hover) {
+  .toolbox button:hover:before {visibility:visible}
+}
+:is(.toolbox,.spine,.flying-tool) svg {
+  display:block;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linejoin:round;stroke-linecap:round;
+}
+.toolbox svg {width:calc(var(--key) * .54)}
+.spine small svg {width:clamp(22px,2vw,48px)}
+.flying-tool {
+  position:absolute;top:0;left:0;display:grid;place-items:center;
+  width:40px;height:40px;border-radius:10px;pointer-events:none;
+  background:var(--black);color:white;box-shadow:0 3px 8px #0003;
+}
+.flying-tool svg {width:62%}
+@media(max-width:760px) {
+  :root {--tool-height:clamp(116px,34vw,148px)}
+  .tool-strip {border-top:1px solid}
+  .toolbox {--key:min(12.5vw,44px);padding:4px;gap:0;border-radius:14px}
+  .toolbox button {width:var(--key);height:44px;border-radius:9px}
+  .toolbox svg {width:48%}
+  .toolbox button:not(:last-child):after {display:none}
+  .toolbox button:last-child {margin-left:0}
+  .toolbox:after {display:none}
+  .toolbox button:nth-child(-n+2):before {left:0}
+  .toolbox button:nth-child(n+5):before {right:0}
+  .spine small svg {width:5.7vw}
+}
+
+
+/* Services */
+.services {
+  position:relative;isolation:isolate;padding-bottom:6vw;
+  background:white;color:var(--black);
+}
+.services:before {
+  content:"";position:absolute;inset:0 0 0 42%;z-index:-1;
+  background:url(assets/figma/pleats.svg) center/100% 100% no-repeat;
+  mask-image:linear-gradient(transparent,black 20% 80%,transparent);
+}
+.services h2 {
+  position:relative;display:flex;align-items:center;justify-content:space-between;
+  margin:0 3vw;padding:1.9vw 0 2.7vw;
+  font-size:11vw;line-height:.96;letter-spacing:-.05em;
+}
+.rosette {position:relative;width:9vw;height:9vw;animation:spin 28s linear infinite}
+.rosette i {position:absolute;inset:0 42%;background:var(--yellow);border-radius:50%;rotate:calc(var(--petal) * 18deg)}
+.rosette:after {content:"";position:absolute;inset:43%;border-radius:100%;background:white}
+@keyframes spin {to {transform:rotate(360deg)}}
+
+.samples {
+  display:grid;grid-template-columns:55fr 45fr;grid-template-rows:repeat(7,auto);
+}
+.sample {display:contents}
+.spine {
+  grid-column:1;display:grid;grid-template-columns:3.1vw 1fr 3vw;align-items:center;
+  width:100%;gap:.8vw;padding:1.35vw 2.15vw 1.65vw 3vw;text-align:left;
+  font:425 3.75vw/1 var(--font-body);letter-spacing:-.032em;
+  color:#646461;transition:color .2s ease;
+}
+.spine small {position:relative;isolation:isolate;justify-self:start;display:grid;place-items:center}
+.spine small svg {stroke-width:1.4;max-width:2.35vw}
+.spine small:before {
+  content:"";position:absolute;z-index:-1;width:155%;aspect-ratio:1;
+  background:var(--yellow);border-radius:50%;scale:0;transition:scale .2s ease;
+}
+.spine:after {
+  content:"";width:2.2vw;aspect-ratio:1;opacity:0;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 12H22M13 3l9 9-9 9' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center/contain no-repeat;
+  transition:rotate .25s ease,opacity .15s;
+}
+.spine[aria-expanded=true] {color:var(--black)}
+.spine[aria-expanded=true] span {font-weight:530}
+.spine[aria-expanded=true] small:before {scale:1}
+.spine[aria-expanded=true]:after {opacity:1}
+.spine:focus-visible {outline:none}
+.spine:focus-visible small:after {
+  content:"";position:absolute;width:155%;aspect-ratio:1;border-radius:50%;
+  outline:2px solid currentColor;outline-offset:2px;
+}
+
+.sample-body {
+  display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+}
+.sample-body .proof {margin:1vw 4vw 0 2vw;border-radius:2.1vw}
+.sample-body p {
+  padding:1.6vw 4vw 1vw 2vw;
+  font:400 max(16px,1.55vw)/1.28 var(--font-body);letter-spacing:-.016em;
+}
+@media (width > 760px) {
+  /* All previews share the right column and stay alongside the list on short screens. */
+  .sample-body {
+    grid-area:1 / 2 / -1 / 3;position:sticky;top:0;align-self:start;
+    height:100%;max-height:max(36vw,100svh);
+  }
+  .sample-body[inert] {visibility:hidden}
+  .spine[aria-expanded=true] {cursor:default}
+}
+@media (width > 760px) and (min-aspect-ratio:3/2) {
+  .services h2 {font-size:9vw;padding:1.45vw 0 1.95vw}
+  .rosette {width:7.8vw;height:7.8vw}
+  .spine {min-height:clamp(5.9vw,14svh - 1.8vw,7.2vw);padding-block:.75vw .95vw}
+}
+@media (max-width:760px) {
+  .services {padding-bottom:10vw}
+  .services:before {left:0}
+  .services h2 {margin:0 4vw;padding:8vw 0;font-size:17vw}
+  .rosette {width:13vw;height:13vw}
+  .samples {display:block}
+  .sample {display:grid;grid-template-rows:auto 0fr;transition:grid-template-rows .38s ease}
+  .sample:has(.spine[aria-expanded=true]) {grid-template-rows:auto 1fr}
+  .spine {
+    grid-template-columns:5.7vw 1fr 5vw;gap:2.8vw;
+    padding:5.3vw 4vw;font-size:6.95vw;color:#343434;
+  }
+  .samples.switching .sample {transition:none}
+  .spine small svg {max-width:none}
+  .spine:after {width:5vw;opacity:.65;rotate:45deg}
+  .spine[aria-expanded=true]:after {rotate:-90deg}
+  .sample-body .proof {flex:none;margin:0 4vw;height:62vw;border-radius:4vw}
+  .sample-body p {padding:4vw 4vw 6vw;font-size:var(--copy-size)}
+}

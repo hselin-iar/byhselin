@@ -1,0 +1,16 @@
+# Only the static portfolio belongs in the public Pages repository.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/site.js
+!/style.css
+!/studio.css
+!/work.css
+!/assets/
+/assets/fonts/space*
+.DS_Store
+.env*
+*.sqlite*
+*.pem
+*.key
