@@ -284,18 +284,38 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 
 /* Ruled heading above the work gallery. */
 .works {position:relative;background:var(--paper);border-radius:var(--curve) var(--curve) 0 0}
-.staircase {overflow:hidden;border-radius:inherit}
-.staircase h2 {padding-top:90em;margin-left:654em;font-size:inherit;text-align:right}
-.staircase h2 span {display:block;padding-right:.13em;font-size:216em;line-height:.85;color:transparent;-webkit-text-stroke:max(1px,.006em) var(--black)}
-.staircase h2 span+span {margin-top:-.063em;color:var(--paper);-webkit-text-stroke:0;background:#3e3e3e;box-shadow:inset .046em .074em .22em .06em #7a15ff40}
+.staircase {overflow:hidden;border-radius:inherit;background:linear-gradient(var(--paper),white)}
+.staircase h2 {font-size:inherit;color:var(--black)}
+.staircase h2 span {display:block;font-size:270em;line-height:.905}
+.staircase::after {
+  content:"";position:absolute;width:145em;height:70em;pointer-events:none;
+  background:
+    radial-gradient(circle at 52% 62%,var(--black) 14em,transparent 14.75em),
+    radial-gradient(circle,white 31em,var(--black) 31.75em);
+  mask:
+    radial-gradient(ellipse 64% 128% at 50% 128%,black 99%,transparent 100%),
+    radial-gradient(ellipse 64% 128% at 50% -28%,black 99%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-composite:intersect;
+}
 .rules {position:absolute;inset:0;pointer-events:none}
 .rules img {position:absolute;height:max(.75em,1px)}
 .rules img:is(:nth-child(1),:nth-child(4)) {transform:rotate(90deg);transform-origin:top left}
-.rules img:nth-child(1) {width:444em;left:420em;top:0}
-.rules img:nth-child(2) {width:1020em;left:420em;top:260em}
-.rules img:nth-child(3) {width:420em;left:0;top:137em}
-.rules img:nth-child(4) {width:306em;left:196em;top:138em}
 .rules img:nth-child(5) {width:100%;left:0;bottom:0}
+@media (width > 760px) {
+  .staircase h2 {display:grid;grid-template-rows:207em 263em;align-items:start;padding-left:514em}
+  .staircase h2 span:first-child {margin-top:-.11em}
+  .staircase h2 span+span {margin-top:.11em}
+  .rules img:nth-child(1) {width:470em;left:420em;top:0}
+  .rules img:nth-child(2) {width:1020em;left:420em;top:207em}
+  .rules img:nth-child(3) {width:420em;left:0;top:246em}
+  .rules img:nth-child(4) {width:224em;left:196em;top:246em}
+  /* Centre the eye in the 224-unit square between the two vertical rules. */
+  .staircase::after {
+    font-size:1.22em;left:calc(308 / 1440 * 100%);top:calc(358 / 470 * 100%);
+    translate:-50% -50%;clip-path:ellipse(50% 50%);
+  }
+}
 /* Artwork for the service previews. */
 .proof {display:grid;place-items:center;overflow:hidden;flex:1;min-height:0;position:relative}
 .proof > * {position:absolute;width:100%;height:100%;object-fit:cover}
@@ -597,25 +617,10 @@ html:has(dialog[open]) {overflow:hidden}
   .rules img:nth-child(1) {width:119em;left:221em}
   .rules img:nth-child(2) {width:100%;left:0;top:118em}
   .rules img:nth-child(3),.rules img:nth-child(4) {display:none}
-  .staircase {background:linear-gradient(var(--paper),white)}
-  .staircase h2 {margin:0;padding:11em 0 23em;text-align:left}
-  .staircase h2 span,.staircase h2 span+span {
-    margin:0 0 0 .104em;padding:0;font-size:118em;line-height:.905;
-    color:var(--black);-webkit-text-stroke:0;background:none;box-shadow:none;
-  }
+  .staircase h2 {padding:11em 0 23em}
+  .staircase h2 span {margin-left:.104em;font-size:118em}
   .staircase h2 span+span {margin-top:.14em}
-  /* The eye fills the space beside “our” and looks down at the artwork. */
-  .staircase::after {
-    content:"";position:absolute;top:36em;right:16em;width:145em;height:70em;pointer-events:none;
-    background:
-      radial-gradient(circle at 52% 62%,var(--black) 14em,transparent 14.75em),
-      radial-gradient(circle,white 31em,var(--black) 31.75em);
-    mask:
-      radial-gradient(ellipse 64% 128% at 50% 128%,black 99%,transparent 100%),
-      radial-gradient(ellipse 64% 128% at 50% -28%,black 99%,transparent 100%);
-    -webkit-mask-composite:source-in;
-    mask-composite:intersect;
-  }
+  .staircase::after {top:36em;right:16em}
   .process p {font:400 var(--copy-size)/1.25 var(--font-body);letter-spacing:-.025em}
   .process li {display:block;padding:0}
   .process li:before {content:none}
@@ -798,13 +803,13 @@ html:has(dialog[open]) {overflow:hidden}
     transition:transform .36s ease-out,filter .3s ease-out;
   }
   .imprint.arrive > * {animation:sign-off .62s calc(.045s * var(--order)) var(--snap) backwards}
-}
-@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
   .staircase.arrive::after {animation:open-eye .55s .12s var(--snap) backwards}
   @keyframes open-eye {
     from {scale:1 .04;background-position:0 -9em,center}
     to {scale:1 1;background-position:0 0,center}
   }
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
   /* Grow from the 160-unit contact link to the 390-unit phone frame. */
   .bridge {scale:calc((160 + 230 * var(--unfold,0)) / 390) 1}
   .testimonials figure:first-child {top:min(8svh, 100svh - 360em)}
