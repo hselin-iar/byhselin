@@ -458,13 +458,17 @@ html:has(dialog[open]) {overflow:hidden}
   .about::before {content:none}
   .works {border-radius:0}
 
-  .rules {display:none}
+  /* Keep the desktop rules that divide the title, eye and gallery. */
+  .rules img:nth-child(1) {width:119em;left:221em}
+  .rules img:nth-child(2) {width:100%;left:0;top:118em}
+  .rules img:nth-child(3),.rules img:nth-child(4) {display:none}
   .staircase {background:linear-gradient(var(--paper),white)}
   .staircase h2 {margin:0;padding:11em 0 23em;text-align:left}
   .staircase h2 span,.staircase h2 span+span {
     margin:0 0 0 .104em;padding:0;font-size:118em;line-height:.905;
     color:var(--black);-webkit-text-stroke:0;background:none;box-shadow:none;
   }
+  .staircase h2 span+span {margin-top:.14em}
   /* The eye fills the space beside “our” and looks down at the artwork. */
   .staircase::after {
     content:"";position:absolute;top:36em;right:16em;width:145em;height:70em;pointer-events:none;
