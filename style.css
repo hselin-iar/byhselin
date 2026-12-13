@@ -432,12 +432,22 @@ html:has(dialog[open]) {overflow:hidden}
   .fold {display:none}
   .testimonials {--card-radius:36em}
   figure,figure:nth-child(2),figure:last-child {height:auto;min-height:290em;padding:54em 21em 65em 88em}
+  .testimonials figure:last-child {min-height:0;padding-bottom:60em;overflow:clip}
+  /* Close the last quote against the top edge of the studio. */
+  .testimonials figure:last-child::after {
+    content:"";position:absolute;right:21em;bottom:-1px;width:60em;height:40em;
+    background:var(--black);mask:url(assets/figma/quote.svg) center/contain no-repeat;rotate:180deg;
+  }
   .quote {top:56em;left:21em;width:48em}
   .waves,figure:last-child .waves {width:360em;left:18em}
   blockquote,figure:nth-child(2) blockquote {width:auto;font-size:24em;line-height:1.06;letter-spacing:-.03em}
   figcaption {font-size:14em;margin:1.3em 0 0}
-  .about {padding-bottom:0;background:linear-gradient(0deg,#9d00ff,#0018cc 170em,var(--black) 170em)}
-  .studio {border-radius:0;padding:0 4.6vw;display:flex;flex-direction:column;align-items:stretch}
+  .about {
+    --studio-corner:60em;
+    padding-bottom:0;
+    background:linear-gradient(0deg,#9d00ff,#0018cc 170em,var(--black) 170em calc(100% - var(--studio-corner)),var(--yellow) calc(100% - var(--studio-corner)));
+  }
+  .studio {border-radius:var(--studio-corner) 0 0;padding:0 4.6vw;display:flex;flex-direction:column;align-items:stretch}
   .studio h2,.process h2 {margin:.47em 0 0 .18em;font-size:calc(58 * 100vw / 390)}
   .studio h2 {margin-left:-1.9vw;margin-bottom:6vw}
   .bio {display:contents}
@@ -641,6 +651,13 @@ html:has(dialog[open]) {overflow:hidden}
   .imprint.arrive > * {animation:sign-off .62s calc(.045s * var(--order)) var(--snap) backwards}
 }
 @media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+  /* Reveal the words at their natural width as the studio comes into view. */
+  .studio h2 span {
+    --lift:clamp(0,calc(2 * var(--remaining,0) - 1 + .12 * var(--index,0)),1);
+    transform:translateY(calc(.3em * var(--lift)));
+    opacity:calc(1 - .8 * var(--lift));
+    transition:transform .16s ease-out,opacity .16s ease-out;
+  }
   /* Grow from the 160-unit contact link to the 390-unit phone frame. */
   .bridge {scale:calc((160 + 230 * var(--unfold,0)) / 390) 1}
   .testimonials figure:first-child {top:min(8svh, 100svh - 360em)}
