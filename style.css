@@ -97,12 +97,12 @@ h1 {font-size:inherit;font-weight:400}
   /* The pill centres follow the monitor silhouette on the 1440-wide frame. */
   .shortcuts {position:absolute;inset:0;pointer-events:none}
   .shortcuts a,.clients-link {position:absolute}
-  .shortcuts a {pointer-events:auto;display:grid;place-items:center;background:var(--grey);border-radius:24em;padding:4em 12em;translate:-50% -50%;transition:background .25s;color:var(--black)}
+  .shortcuts a {pointer-events:auto;display:grid;place-items:center;background:var(--grey);border-radius:24em;padding:4em 12em;translate:-50% -50%;rotate:var(--angle);transition:background .25s,rotate .28s ease-out;color:var(--black)}
   .shortcuts a::after {content:"";position:absolute;inset:-8em -4em;border-radius:inherit}
   .shortcuts span {font:16em/1.3125 var(--font-body);white-space:nowrap}
-  .shortcuts a:nth-child(1) {left:1177em;top:336em;rotate:49deg;--deal-x:71em;--deal-y:81em}
-  .shortcuts a:nth-child(2) {left:1248em;top:417em;rotate:39deg}
-  .shortcuts a:nth-child(3) {left:1360em;top:467em;rotate:16deg;--deal-x:-112em;--deal-y:-50em}
+  .shortcuts a:nth-child(1) {left:1177em;top:336em;--angle:49deg;--deal-x:71em;--deal-y:81em}
+  .shortcuts a:nth-child(2) {left:1248em;top:417em;--angle:39deg}
+  .shortcuts a:nth-child(3) {left:1360em;top:467em;--angle:16deg;--deal-x:-112em;--deal-y:-50em}
   .shortcuts a:hover,.shortcuts a:focus-visible {background:var(--yellow)}
   /* Tuck the lower edge behind the first testimonial’s rounded corner. */
   .clients-link {left:45em;top:677em;bottom:-16em;border:solid #24242480;border-width:1px 0 0 1px;border-radius:32em 0 0;width:213em;padding:24em 0 0 38em;transition:background .25s,color .25s}
@@ -505,8 +505,8 @@ html:has(dialog[open]) {overflow:hidden}
   .logo {left:29em;top:16em;font-size:1.5em}
   .shortcuts a {padding:5em 10em}
   .shortcuts span {font-size:20em;line-height:1.3}
-  .shortcuts a:nth-child(1) {left:1152em;top:307em;rotate:39deg;--deal-x:79em;--deal-y:90em}
-  .shortcuts a:nth-child(2) {left:1231em;top:397em;rotate:50deg}
+  .shortcuts a:nth-child(1) {left:1152em;top:307em;--angle:39deg;--deal-x:79em;--deal-y:90em}
+  .shortcuts a:nth-child(2) {left:1231em;top:397em;--angle:50deg}
   .shortcuts a:nth-child(3) {left:1351em;top:461em;--deal-x:-120em;--deal-y:-64em}
 
 }
@@ -714,6 +714,7 @@ html:has(dialog[open]) {overflow:hidden}
   .shortcuts a:first-child {animation-delay:.07s}
   .shortcuts a:last-child {animation-delay:.25s}
   .shortcuts:focus-within a {animation:none}
+  .shortcuts a:is(:hover,:focus-visible) {rotate:calc(var(--angle) * .8)}
   /* Each numbered disc rolls left, uncovering its own line of type. */
   .process li {position:relative;overflow:clip;--stop:8vw;--distance:calc((100vw - var(--stop)) * var(--roll,0))}
   .process li:before {
