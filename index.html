@@ -11,10 +11,10 @@
   <link rel="preload" href="assets/fonts/cinea-demo.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figma/monitor.webp" as="image">
   <link rel="preload" href="assets/work/preview/samanvay.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="style.css?v=studio-12">
+  <link rel="stylesheet" href="style.css?v=studio-13">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="work.css?v=studies-2">
-  <script defer src="site.js?v=studio-8"></script>
+  <script defer src="site.js?v=studio-9"></script>
 </head>
 <body id="top">
   <a class="skip" href="#studies">Skip to case studies</a>
@@ -97,7 +97,7 @@
             aria-hidden="true"></video>
           <div class="saying">
             <p>Good design <span>bills you <em>once.</em></span></p>
-            <p>Bad design <span>costs you <em>every day.</em></span></p>
+            <p>Bad design <span>costs<span class="mobile-only"> you</span> <em>every day.</em></span></p>
           </div>
         </div>
       </div>
@@ -120,6 +120,7 @@
     <section class="works" id="works" aria-labelledby="works-title">
       <div class="frame staircase">
         <h2 id="works-title"><span>our</span> <span>works</span></h2>
+        <span class="works-eye" aria-hidden="true"></span>
         <div class="rules" aria-hidden="true">
           <img src="assets/figma/line13.svg" alt="">
           <img src="assets/figma/line14.svg" alt="">
@@ -234,14 +235,14 @@
             <!-- Isolate the light lettering on the yellow board for a single-ink print. -->
             <svg width="0" height="0" aria-hidden="true" style="position:absolute">
               <filter id="saga-ink" color-interpolation-filters="sRGB">
-                <feColorMatrix values="0 0 0 0 .16
-                                       0 0 0 0 .09
-                                       0 0 0 0 .08
+                <feColorMatrix values="0 0 0 0 1
+                                       0 0 0 0 .93
+                                       0 0 0 0 .76
                                        0 0 1.8 0 -.29"/>
               </filter>
             </svg>
             <div class="proof">
-              <img src="assets/work/saga-mark.webp" alt="Startup Saga’s hand-drawn lettering and seven-colour festival palette" loading="lazy">
+              <img src="assets/work/saga-mark.webp" alt="Startup Saga’s ivory wordmark on a deep red paisley pattern" loading="lazy">
             </div>
             <p>From the mark on your door to the type on your invoices, we build a visual identity your team can use every day.</p>
           </div>
@@ -321,8 +322,19 @@
             <small aria-hidden="true">04</small><span>web design</span>
           </button>
           <div class="sample-body" id="service-4" inert>
-            <div class="proof">
-              <img src="assets/work/preview/saga-edition.webp" width="1707" height="960" alt="Startup Saga Edition 5 landing page with oversized type and red accents" loading="lazy">
+            <div class="proof" role="img" aria-label="Startup Saga Edition 5 website showing the landing page and event timeline">
+              <div class="web-window" aria-hidden="true">
+                <div class="web-bar">
+                  <svg viewBox="0 0 72 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M8 2 2 8l6 6M2 8h12M33 2l6 6-6 6M39 8H27M70 7a6 6 0 1 0-1 5M70 2v5h-5"/>
+                  </svg>
+                  <span>Startup Saga 5.0</span>
+                </div>
+                <div class="web-page">
+                  <img src="assets/work/preview/saga-edition.webp" width="1707" height="960" alt="" loading="lazy">
+                  <img src="assets/work/preview/saga-timeline.webp" width="1707" height="960" alt="" loading="lazy">
+                </div>
+              </div>
             </div>
             <p>We plan and design responsive sites and landing pages that lead people from a first look to an enquiry.</p>
           </div>

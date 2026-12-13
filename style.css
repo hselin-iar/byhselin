@@ -162,7 +162,10 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   background:rgb(0 0 0 / .62);padding-block:1em;
 }
 .saying p {font:700 min(4.7vw,7.5lvh)/1.13 var(--font-display);letter-spacing:-.024em;word-spacing:-.07em}
-.saying span {display:block}
+.saying p > span {display:block}
+@media (width > 760px) {
+  .saying .mobile-only {display:none}
+}
 .saying em {display:inline-block;font-style:normal;transform:skewX(-10deg)}
 @media (max-aspect-ratio:1/1) {
   .cinema {--frame:100vw;--height:86vw;padding-block:14vw}
@@ -287,16 +290,19 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 .staircase {overflow:hidden;border-radius:inherit;background:linear-gradient(var(--paper),white)}
 .staircase h2 {font-size:inherit;color:var(--black)}
 .staircase h2 span {display:block;font-size:270em;line-height:.905}
-.staircase::after {
-  content:"";position:absolute;width:145em;height:70em;pointer-events:none;
-  background:
-    radial-gradient(circle at 52% 62%,var(--black) 14em,transparent 14.75em),
-    radial-gradient(circle,white 31em,var(--black) 31.75em);
+.works-eye {
+  position:absolute;width:145em;height:70em;pointer-events:none;
+  background:radial-gradient(circle,white 31em,var(--black) 31.75em);
   mask:
     radial-gradient(ellipse 64% 128% at 50% 128%,black 99%,transparent 100%),
     radial-gradient(ellipse 64% 128% at 50% -28%,black 99%,transparent 100%);
   -webkit-mask-composite:source-in;
   mask-composite:intersect;
+}
+.works-eye::after {
+  content:"";position:absolute;top:50%;left:50%;translate:-50% -50%;
+  width:28em;aspect-ratio:1;border-radius:50%;background:var(--black);
+  transform:translate(var(--look-x,0em),var(--look-y,0em));transition:transform .1s ease-out;
 }
 .rules {position:absolute;inset:0;pointer-events:none}
 .rules img {position:absolute;height:max(.75em,1px)}
@@ -311,7 +317,7 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   .rules img:nth-child(3) {width:420em;left:0;top:246em}
   .rules img:nth-child(4) {width:224em;left:196em;top:246em}
   /* Centre the eye in the 224-unit square between the two vertical rules. */
-  .staircase::after {
+  .works-eye {
     font-size:1.22em;left:calc(308 / 1440 * 100%);top:calc(358 / 470 * 100%);
     translate:-50% -50%;clip-path:ellipse(50% 50%);
   }
@@ -319,12 +325,11 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 /* Artwork for the service previews. */
 .proof {display:grid;place-items:center;overflow:hidden;flex:1;min-height:0;position:relative}
 .proof > * {position:absolute;width:100%;height:100%;object-fit:cover}
-/* Isolate the final wordmark on the long Behance board, even on square panels. */
-.identity .proof {container-type:size;background:#f1e9e5}
-.identity img {top:0;width:max(148%, 214cqh);height:83%;object-position:50% 99.8%;filter:url(#saga-ink)}
-.identity .proof:after {
-  content:"";position:absolute;inset:79% 28% 13%;
-  background:linear-gradient(90deg,#572626 14.286%,#ce4bdf 14.286% 28.571%,#efde08 28.571% 42.857%,#a10200 42.857% 57.143%,#0fa6c6 57.143% 71.429%,#ec9428 71.429% 85.714%,#21a80d 85.714%);
+/* Center the lettering in the lower panel of the original identity board. */
+.identity .proof {background:#820300 url(assets/work/preview/saga-pattern.webp) center/cover}
+.identity img {
+  width:169%;height:auto;top:50%;translate:0 -59.5%;transform-origin:50% 59.5%;
+  clip-path:inset(24% 21% 6%);filter:url(#saga-ink);
 }
 .packaging .proof {background:#750e10}
 .packaging .cans {filter:brightness(.75)}
@@ -345,8 +350,35 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 }
 .studio-type {display:block;position:relative;aspect-ratio:121.2/32.4;filter:brightness(0) invert(1)}
 .studio-type img {position:absolute;inset:0;width:100%}
-.web .proof {background:#d5d5d5}
-.web img {width:91%;height:auto}
+.web .proof {container-type:size;background:#164dff}
+.web-window {
+  --window-height:92cqh;--bar-height:7cqw;
+  top:8%;width:88%;height:var(--window-height);overflow:hidden;border-radius:2.2cqw 2.2cqw 0 0;
+  background:#efefef;box-shadow:0 1cqw 2cqw #03104340,0 5cqw 9cqw #00166870;
+}
+.web-bar {
+  position:relative;z-index:1;display:flex;align-items:center;gap:4cqw;
+  height:var(--bar-height);padding-inline:2.4cqw;
+  background:#ddd;color:#333;border-bottom:1px solid #0002;
+}
+.web-bar svg {width:10cqw}
+.web-bar span {
+  width:54cqw;background:#f9f9f9;border-radius:4cqw;text-align:center;
+  font:500 2cqw/2.1 var(--font-body);letter-spacing:-.02em;
+}
+.web-bar::after {
+  content:"";margin-left:auto;margin-right:1.4cqw;width:.68cqw;aspect-ratio:1;border-radius:50%;
+  background:currentColor;box-shadow:1.4cqw 0 currentColor,-1.4cqw 0 currentColor;
+}
+.web-page img {width:100%;height:auto}
+/* For wide cards, frame the entire homepage without a sliver of the next section. */
+@container (aspect-ratio > 4/3) {
+  .web-window {--window-height:calc(49.5cqw + var(--bar-height));top:auto;border-radius:2.2cqw}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .web-page {transition:translate 1s ease-in-out}
+  .web .proof:hover .web-page {translate:0 min(0px,var(--window-height) - var(--bar-height) - 100%)}
+}
 .social .proof {container-type:size;background:#0865f5}
 .validd {display:flex;aspect-ratio:3057/2074;height:auto;bottom:0}
 .validd img {width:calc(100% / 3);height:auto;min-width:0}
@@ -636,7 +668,7 @@ html:has(dialog[open]) {overflow:hidden}
   .staircase h2 {padding:11em 0 23em}
   .staircase h2 span {margin-left:.104em;font-size:118em}
   .staircase h2 span+span {margin-top:.14em}
-  .staircase::after {top:36em;right:16em}
+  .works-eye {top:36em;right:16em}
   .process p {font:400 var(--copy-size)/1.25 var(--font-body);letter-spacing:-.025em}
   .process li {display:block;padding:0}
   .process li:before {content:none}
@@ -811,7 +843,6 @@ html:has(dialog[open]) {overflow:hidden}
   .samples {overflow:clip}
   .spine.arrive {animation:open-sample .48s calc(.038s * var(--order)) var(--snap) backwards}
   .arrive:focus-within {transform:none!important;clip-path:none!important}
-  .identity .proof:after {transform-origin:left;transform:scaleX(calc(1 - var(--entry,0)))}
   .imprint {touch-action:pan-y pinch-zoom}
   .imprint img {
     transform:translateY(calc(-6% * var(--lift,0)));
@@ -819,10 +850,10 @@ html:has(dialog[open]) {overflow:hidden}
     transition:transform .36s ease-out,filter .3s ease-out;
   }
   .imprint.arrive > * {animation:sign-off .62s calc(.045s * var(--order)) var(--snap) backwards}
-  .staircase.arrive::after {animation:open-eye .55s .12s var(--snap) backwards}
+  .staircase.arrive .works-eye {animation:open-eye .55s .12s var(--snap) backwards}
   @keyframes open-eye {
-    from {scale:1 .04;background-position:0 -9em,center}
-    to {scale:1 1;background-position:0 0,center}
+    from {scale:1 .04}
+    to {scale:1 1}
   }
 }
 @media (max-width:760px) and (prefers-reduced-motion:no-preference) {

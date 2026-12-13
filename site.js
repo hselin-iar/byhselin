@@ -1041,6 +1041,46 @@ function studioClock() {
 }
 studioClock();
 
+function mountWorksEye() {
+  const eye = select('.works-eye');
+  let pointer, visible = false, frame;
+
+  function follow() {
+    frame = 0;
+    if (!pointer || !visible) return;
+    const box = eye.getBoundingClientRect();
+    const dx = pointer.clientX - (box.left + box.width / 2);
+    const dy = pointer.clientY - (box.top + box.height / 2);
+    // Ease into the center at close range. The pupil has 17em of clearance.
+    const scale = 15 / Math.max(box.width, Math.hypot(dx, dy));
+    eye.style.setProperty('--look-x', dx * scale + 'em');
+    eye.style.setProperty('--look-y', dy * scale + 'em');
+  }
+  function schedule() {
+    if (visible && pointer && !frame) frame = requestAnimationFrame(follow);
+  }
+  function reset() {
+    pointer = null;
+    eye.style.removeProperty('--look-x');
+    eye.style.removeProperty('--look-y');
+  }
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  }).observe(eye);
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || reduceMotion.matches) return;
+    pointer = event;
+    schedule();
+  }, {passive:true});
+  window.addEventListener('scroll', schedule, {passive:true});
+  window.addEventListener('resize', schedule);
+  document.documentElement.addEventListener('pointerleave', reset);
+  window.addEventListener('blur', reset);
+  reduceMotion.addEventListener('change', reset);
+}
+mountWorksEye();
+
 // Measure each letter in the wordmark's own coordinates.
 function mountWordmark() {
   const mark = select('.imprint');
@@ -1275,8 +1315,6 @@ function mountScrollMotion() {
     (box, vh) => 1 - clamp((vh - box.top) / Math.min(vh * .48, box.height + vh * .21)));
   track('.process li', '--roll', (box, vh) =>
     Math.pow(1 - clamp((vh - box.top) / Math.min(vh * .21, box.height)), 2));
-  track('.identity .proof', '--entry', (box, vh) =>
-    Math.pow(1 - clamp((vh - box.top) / Math.min(vh * .45, box.height * .85)), 2));
 
   let frame, previousY = window.scrollY;
   function update() {
