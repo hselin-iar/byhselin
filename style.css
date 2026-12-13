@@ -538,9 +538,17 @@ html:has(dialog[open]) {overflow:hidden}
   }
   .studio {border-radius:0;padding:0 4.6vw;display:flex;flex-direction:column;align-items:stretch}
   .studio h2,.process h2 {margin:.47em 0 0 .18em;font-size:calc(58 * 100vw / 390)}
-  .studio h2 {margin:0 0 6vw -1.9vw}
+  .studio h2 {
+    margin:0 0 8vw -.6vw;padding-top:6vw;
+    font-size:26.8vw;line-height:.88;letter-spacing:-.026em;word-spacing:-.14em;
+  }
+  #about-title span:first-child {display:block}
   .bio {display:contents}
-  .bio h3 {font-size:8.35vw;margin-bottom:6vw}
+  .bio h3 {
+    margin-bottom:6vw;color:#dadada;text-wrap:balance;
+    font-size:5.95vw;line-height:1.15;font-weight:380;letter-spacing:-.029em;
+  }
+  .bio em {font-weight:410}
   .photo {order:1}
   .photo>img {height:72vw;border-radius:19vw 0 0}
   .photo a {margin-left:auto;min-height:max(44px,12vw);font-size:max(15px,4vw)}
