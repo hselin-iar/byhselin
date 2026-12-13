@@ -11,7 +11,7 @@
   <link rel="preload" href="assets/fonts/cinea-demo.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figma/monitor.webp" as="image">
   <link rel="preload" href="assets/work/preview/samanvay.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="style.css?v=studio-9">
+  <link rel="stylesheet" href="style.css?v=studio-12">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="work.css?v=studies-2">
   <script defer src="site.js?v=studio-8"></script>
@@ -264,13 +264,52 @@
           </button>
           <div class="sample-body" id="service-3" inert>
             <div class="proof">
-              <div class="studio-lockup" role="img" aria-label="Byhselin’s easel symbol above the studio wordmark">
-                <img src="assets/figma/mark.svg" alt="">
-                <span class="studio-type">
-                  <img src="assets/figma/b.svg" alt=""><img src="assets/figma/y.svg" alt="">
-                  <img src="assets/figma/h.svg" alt=""><img src="assets/figma/s.svg" alt="">
-                  <img src="assets/figma/e.svg" alt=""><img src="assets/figma/l.svg" alt="">
-                  <img src="assets/figma/i.svg" alt=""><img src="assets/figma/n.svg" alt="">
+              <div class="logo-draft" role="img" aria-label="Byhselin’s easel logo on a construction grid with Bézier handles tracing the rightmost fold">
+                <svg viewBox="0 0 600 540" fill="none" aria-hidden="true">
+                  <!-- Work in the original easel's coordinate system. -->
+                  <g transform="translate(187.03 58) scale(11)">
+                    <g stroke="#171716" stroke-width=".08" opacity=".25">
+                      <path d="M0-20V60 M20.54-20V60 M-50 6.32H70 M-50 29.595H70"/>
+                      <path stroke-dasharray=".42 .42" d="M10.27-20V60 M-50 17.958H70"/>
+                      <circle cx="-32.77" cy="17.958" r="34.775"/>
+                      <circle cx="53.31" cy="17.958" r="34.775"/>
+                    </g>
+                    <image href="assets/figma/mark.svg" width="20.54" height="38.5274"/>
+                    <g stroke="currentColor" stroke-width=".18" fill="white">
+                      <defs>
+                        <rect id="anchor" x="-.44" y="-.44" width=".88" height=".88" rx=".08"/>
+                        <g id="fold-nodes">
+                          <use href="#anchor" y="6.32"/>
+                          <use href="#anchor" y="29.595"/>
+                        </g>
+                      </defs>
+                      <path fill="none" d="M0 6.32H20.54C19.203 10.2 18.535 14.08 18.535 17.958S19.203 25.716 20.54 29.595H0Q4.01 17.958 0 6.32Z"/>
+                      <path fill="none" d="M16.53 6.32Q20.54 17.958 16.53 29.595"/>
+                      <use href="#fold-nodes"/>
+                      <use href="#fold-nodes" x="4.07"/>
+                      <use href="#fold-nodes" x="8.2"/>
+                      <use href="#fold-nodes" x="12.336"/>
+                      <use href="#fold-nodes" x="16.47"/>
+                      <use href="#fold-nodes" x="20.54"/>
+                      <g fill="currentColor">
+                        <path d="M18.535 14.08V21.837 M20.54 6.32L19.203 10.2 M20.54 29.595L19.203 25.716"/>
+                        <circle cx="18.535" cy="14.08" r=".28"/>
+                        <circle cx="18.535" cy="21.837" r=".28"/>
+                        <circle cx="19.203" cy="10.2" r=".28"/>
+                        <circle cx="19.203" cy="25.716" r=".28"/>
+                        <use href="#anchor" x="18.535" y="17.958" stroke="white"/>
+                      </g>
+                    </g>
+                  </g>
+                </svg>
+                <span class="draft-cursor">
+                  <svg viewBox="0 0 34 37" aria-hidden="true"><path d="M2 2 32 22 17 24 12 35Z" fill="currentColor" stroke="white" stroke-linejoin="round" stroke-width="2.4"/></svg>
+                  <span class="studio-type">
+                    <img src="assets/figma/b.svg" alt=""><img src="assets/figma/y.svg" alt="">
+                    <img src="assets/figma/h.svg" alt=""><img src="assets/figma/s.svg" alt="">
+                    <img src="assets/figma/e.svg" alt=""><img src="assets/figma/l.svg" alt="">
+                    <img src="assets/figma/i.svg" alt=""><img src="assets/figma/n.svg" alt="">
+                  </span>
                 </span>
               </div>
             </div>
@@ -320,7 +359,7 @@
           </button>
           <div class="sample-body" id="service-7" inert>
             <div class="proof">
-              <img src="assets/work/gigsfield-canvas.webp" width="1800" height="990" alt="Image generation and video controls connected on Gigsfield’s workflow canvas" loading="lazy">
+              <img src="assets/work/preview/gigsfield-workflow.webp" width="2788" height="1270" alt="Image generation and video controls connected on Gigsfield’s workflow canvas" loading="lazy">
             </div>
             <p>We study how people use your product, find the steps that slow them down and prototype clearer interfaces.</p>
           </div>
