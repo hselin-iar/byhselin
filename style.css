@@ -138,23 +138,51 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 .saying {position:relative;padding:7vw 4vw 9vw;color:white;mix-blend-mode:difference}
 .saying p {font:500 9vw/.98 var(--font-body);letter-spacing:-.047em}
 .saying p+p {margin-top:.98em;text-align:right}
-.saying span {display:block}
+.saying p > span {display:block}
 .saying em {font-style:normal}
 @media (max-width:760px) {
   .principle {--split:46%}
   .saying {padding:14vw 5vw 24vw}
   .saying p {font-size:13.6vw}
   .saying p+p {margin-top:1.32em}
-  .saying em {display:block}
+  .saying p+p em {display:block}
 }
 @media (prefers-reduced-motion:no-preference) and (min-width:761px) {
   .principle::after {content:"";display:block;height:min(70svh,52vw)}
   .saying {position:sticky;top:max(7svh,50svh - 30vw);padding-block:min(7vw,9svh) min(9vw,12svh)}
   .saying p {font-size:min(9vw,13svh)}
 }
-@media (prefers-reduced-motion:no-preference) and (max-width:760px) and (max-aspect-ratio:4/5) {
-  .principle::after {content:"";display:block;height:96vw}
-  .saying {position:sticky;top:max(0px,50svh - 59vw)}
+@media (prefers-reduced-motion:no-preference) and (max-width:760px) and (max-aspect-ratio:4/5) and (forced-colors:none) {
+  /* Hold one sentence at a time. The full stop grows into the next sheet. */
+  .principle.quote-motion {height:200lvh}
+  .quote-motion::before {top:85%}
+  .quote-motion .saying {
+    --iris:clamp(0,(var(--quote-progress) - .12) / .59,1);
+    --rise:clamp(0,(var(--quote-progress) - .39) / .45,1);
+    position:sticky;top:0;height:100lvh;overflow:clip;
+    display:grid;place-items:center;padding:0;mix-blend-mode:normal;
+  }
+  .quote-motion p {
+    grid-area:1/1;width:90vw;font-size:min(31.5vw,21lvh);
+    font-weight:530;line-height:.9;letter-spacing:-.04em;
+    color:rgb(26 26 26 / calc((.55 - var(--quote-progress)) * 4));
+    transform:translateY(calc(-17lvh * var(--iris)));
+  }
+  .quote-motion p > span {font-size:.62em;line-height:1.06;margin-top:.25em}
+  .quote-motion p:first-child em {font-size:1.88em;line-height:.84}
+  .quote-motion .stop {position:relative;color:transparent}
+  .quote-motion .stop::after {
+    content:"";position:absolute;left:.112em;bottom:.37em;
+    width:calc(.135em + 170lvh * var(--iris) * var(--iris));aspect-ratio:1;
+    translate:calc(-50% - 34vw * var(--iris)) 50%;
+    border-radius:50%;background:var(--black);pointer-events:none;
+  }
+  .quote-motion p+p {
+    margin-top:0;color:var(--paper);
+    transform:translateY(calc(27lvh * (1 - var(--rise)) * (1 - var(--rise)))) scale(calc(.65 + .35 * var(--rise)));
+    opacity:clamp(0,(var(--quote-progress) - .45) * 7,1);
+  }
+  .quote-motion p+p em {font-size:1.05em;line-height:1.02}
 }
 @media (forced-colors:active) {
   .saying {mix-blend-mode:normal;color:CanvasText}

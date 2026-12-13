@@ -1103,6 +1103,11 @@ function mountScrollMotion() {
   const clamp = n => Math.max(0, Math.min(1, n));
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
   track('.hero', '--exit', box => clamp(-box.top / box.height));
+  // The phone quote holds for one viewport, half of the section's height.
+  if (CSS.supports('height', '100lvh')) {
+    select('.principle').classList.add('quote-motion');
+    track('.principle', '--quote-progress', box => clamp(-2 * box.top / box.height));
+  }
   track('.about', '--unfold', (box, vh) => clamp((vh - box.bottom) / (vh * .48)));
   track('.cover', '--stack', (box, vh) =>
     clamp((box.top - vh + box.height * .4) / (box.height * .7)));
