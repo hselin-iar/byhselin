@@ -12,7 +12,10 @@ const collections = [
   ]},
   {name:'Event posters', type:'Print', pieces:[
     ['saga-poster','Startup Saga 5 festival poster'],
-    ['auction','IPL Auction event poster']
+    ['auction','IPL Auction event poster'],
+    ['asset-1','Unnati Brand Battle poster with a blue sunburst','assets/asset-1.png'],
+    ['asset-2','Unnati Brand Battle poster with illustrations on mint','assets/asset-2.png'],
+    ['asset-4','Startup Saga Next Niche poster in red','assets/asset-4.png']
   ]},
   {name:'Sketchbook', type:'Fine art', pieces:[
     ['charcoal','Sketchbook portrait in black'],
@@ -170,20 +173,52 @@ mountInquiry();
 
 const viewer = select('.lightbox');
 const catalog = collections.flatMap(({name,pieces}) =>
-  pieces.map(([id,description]) => ({
+  pieces.map(([id,description,original]) => ({
     id, name, description, preview: 'assets/work/preview/' + id + '.webp',
-    src: 'assets/work/' + id + (id === 'tower' ? '.jpg' : '.png')
+    src: original ?? 'assets/work/' + id + (id === 'tower' ? '.jpg' : '.png')
   }))
 );
 // Mix media and formats around the loop. Additions to the collections follow automatically.
-const sequence = ['samanvay','scrollr-footer','saga-edition','lobster','saga-web','charcoal','auction','phone','saga-pass','retriever','scrollr','samanvay-2','saga-timeline','saga-poster','sword','saga-testimonials','paris','tower'];
+const sequence = [
+  'samanvay','scrollr-footer','saga-edition','asset-1','asset-2','lobster','saga-web',
+  'charcoal','auction','phone','saga-pass','retriever','scrollr','asset-4',
+  'samanvay-2','saga-timeline','saga-poster','sword','saga-testimonials','paris','tower'
+];
 const rank = id => sequence.includes(id) ? sequence.indexOf(id) : sequence.length;
 const artwork = catalog.sort((a,b) => rank(a.id) - rank(b.id));
 let piece = 0, gallerySource, zoom;
 const art = select('.art');
+// Tall posters open in full. A second tap magnifies the tapped detail.
+art.onload = () => {
+  if (art.naturalHeight > 2 * art.naturalWidth) {
+    art.tabIndex = 0;
+    art.setAttribute('role','button');
+    art.setAttribute('aria-pressed',viewer.classList.contains('enlarged'));
+    art.title = 'Zoom poster';
+  } else {
+    for (const attr of ['tabindex','role','aria-pressed','title']) art.removeAttribute(attr);
+  }
+};
+function toggleDetail(event) {
+  if (!art.hasAttribute('aria-pressed') || viewer.classList.contains('closing')) return;
+  zoom?.cancel();
+  const rect = art.getBoundingClientRect();
+  const y = event.detail ? (event.clientY - rect.top) / rect.height : 0;
+  const enlarged = viewer.classList.toggle('enlarged');
+  art.setAttribute('aria-pressed',enlarged);
+  if (enlarged) viewer.scrollTop = y * (art.offsetHeight - viewer.clientHeight);
+}
+art.onclick = toggleDetail;
+art.onkeydown = event => {
+  if ((event.key === 'Enter' || event.key === ' ') && art.hasAttribute('aria-pressed')) {
+    event.preventDefault();
+    toggleDetail(event);
+  }
+};
 function showPiece(index) {
   if (viewer.classList.contains('closing')) return;
   zoom?.cancel();
+  viewer.classList.remove('enlarged');
   piece = (index + artwork.length) % artwork.length;
   const selected = artwork[piece];
   const {src,preview,description} = selected;
@@ -198,7 +233,7 @@ function showPiece(index) {
 
 // Match the cropped tile with a uniform scale before revealing the whole print.
 function zoomPrint(closing) {
-  if (reduceMotion.matches || piece !== gallerySource?.index) return;
+  if (reduceMotion.matches || piece !== gallerySource?.index || viewer.classList.contains('enlarged')) return;
   const from = gallerySource.button.getBoundingClientRect();
   const to = art.getBoundingClientRect();
   if (!from.width || !to.width || !to.height) return;
@@ -250,11 +285,14 @@ viewer.onkeydown = event => {
   if (event.key === 'ArrowLeft') showPiece(piece - 1);
   if (event.key === 'ArrowRight') showPiece(piece + 1);
 };
-let startX;
-art.ontouchstart = e => { startX = e.touches[0].clientX };
+let swipe;
+art.ontouchstart = e => { swipe = e.touches.length === 1 ? e.touches[0] : null };
 art.ontouchend = e => {
-  const distance = e.changedTouches[0].clientX - startX;
-  if (Math.abs(distance) > 55) showPiece(piece + (distance < 0 ? 1 : -1));
+  if (!swipe) return;
+  const distance = e.changedTouches[0].clientX - swipe.clientX;
+  const vertical = e.changedTouches[0].clientY - swipe.clientY;
+  if (Math.abs(distance) > Math.max(55, Math.abs(vertical))) showPiece(piece + (distance < 0 ? 1 : -1));
+  swipe = null;
 };
 
 const copy = select('.copy');
@@ -318,7 +356,7 @@ function mountPrints() {
   let width, height, mobile, active = -1, current = 0, request = 0;
   let visible = false, paused = false, keyboardFocus = false, drag = null, moved = false;
   let dirty = true;
-  const prints = artwork.map(({src,description}, i) => {
+  const prints = artwork.map(({id,src,description}, i) => {
     const button = document.createElement('button');
     button.hidden = true;
     button.tabIndex = -1;
@@ -328,7 +366,7 @@ function mountPrints() {
     image.alt = '';
     image.draggable = false;
     image.decoding = 'async';
-    const print = {button, image, aspect:1};
+    const print = {button, image, aspect:1, fitPoster:id === 'asset-4'};
     image.onerror = () => {
       // Don't stall playback if even the original is unavailable.
       image.onerror = schedule;
@@ -368,7 +406,11 @@ function mountPrints() {
   }
 
   // Keep the timeline stationary while landscape prints show more of their width.
-  const mobileHeight = print => height * (print.aspect > 1 ? .75 : .96);
+  const mobileHeight = print => {
+    if (print.aspect > 1) return height * .75;
+    if (print.aspect < .5) return Math.min(height * .96, width * .465 / print.aspect);
+    return print.fitPoster ? Math.min(height * .96, width * .94 / print.aspect) : height * .96;
+  };
   const mobileWidth = print => mobileHeight(print) * print.aspect;
   const gap = () => width * (mobile ? .035 : .017);
   function centerDistance(i) {
@@ -397,7 +439,9 @@ function mountPrints() {
     const tiles = prints.map((print, i) => {
       const slot = i - current - count * Math.round((i - current) / count);
       if (mobile) return {print,slot,w:mobileWidth(print),h:mobileHeight(print)};
-      const emphasis = smooth(1 - Math.abs(slot));
+      // Keep companion banners at the same height as focus moves between them.
+      const adjacent = print.aspect < .5 && prints[wrap(i - Math.sign(slot))].aspect < .5;
+      const emphasis = smooth((adjacent ? 2 : 1) - Math.abs(slot));
       const h = height * mix(.54, .87, emphasis);
       const w = Math.min(width * mix(.235, .49, emphasis),h * print.aspect);
       return {print, slot, w, h:mix(h, w / print.aspect, emphasis)};
@@ -1058,8 +1102,63 @@ function mountTypeMotion() {
 }
 mountTypeMotion();
 
+// Keep the video paused. If the decoder is busy, seek straight to the latest
+// requested frame once it finishes, even when the visitor changes direction.
+function mountWorkFilm() {
+  const film = select('.work-film');
+  const video = film.querySelector('video');
+  let progress = 0;
+  let loading = false;
+  function seek() {
+    if (reduceMotion.matches || video.seeking || !Number.isFinite(video.duration)) return;
+    const time = progress * (video.duration - 1/30);
+    if (Math.abs(video.currentTime - time) > 1/60) video.currentTime = time;
+  }
+  video.addEventListener('loadedmetadata', seek);
+  video.addEventListener('seeked', seek);
+  // A short local blob stays seekable even on hosts without byte-range support.
+  const preload = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting || reduceMotion.matches || loading) return;
+    preload.disconnect();
+    loading = true;
+    const source = matchMedia('(max-width:760px) and (orientation:portrait)').matches
+      ? 'assets/work/tunnel-mobile.mp4' : 'assets/work/tunnel.mp4';
+    try {
+      const response = await fetch(source);
+      if (!response.ok) return;
+      video.src = URL.createObjectURL(await response.blob());
+      video.load();
+    } catch {
+      // The poster still dissolves into the heading if the connection drops.
+    } finally {
+      loading = false;
+    }
+  }, {rootMargin:'1400px 0px'});
+  function sync() {
+    if (reduceMotion.matches) {
+      preload.disconnect();
+      if (video.readyState) video.currentTime = 0;
+    } else if (!video.src && !loading) preload.observe(film);
+  }
+  if (CSS.supports('height','100lvh')) film.classList.add('scrub');
+  // Tabbing directly from the call link must not put focus behind the film.
+  select('.exhibit').addEventListener('focusin', event => {
+    if (!reduceMotion.matches && progress < .92 && event.target.matches(':focus-visible')) {
+      event.target.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  });
+  reduceMotion.addEventListener('change', sync);
+  sync();
+  return value => {
+    progress = value;
+    film.classList.toggle('revealed',progress >= .92);
+    seek();
+  };
+}
+
 function mountScrollMotion() {
   const updateTools = mountToolMotion(serviceTools);
+  const updateFilm = mountWorkFilm();
   // Keep one accessible heading while each glyph travels from the rosette.
   const title = select('#services-title');
   const word = title.firstElementChild;
@@ -1097,8 +1196,8 @@ function mountScrollMotion() {
   // Measure fixed containers, move only their children. Read the positions
   // together before writing styles, at most once per rendered scroll frame.
   const tracks = [];
-  function track(selector, variable, progress) {
-    document.querySelectorAll(selector).forEach(el => tracks.push({el, variable, progress}));
+  function track(selector, variable, progress, onChange) {
+    document.querySelectorAll(selector).forEach(el => tracks.push({el, variable, progress, onChange}));
   }
   const clamp = n => Math.max(0, Math.min(1, n));
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
@@ -1109,6 +1208,11 @@ function mountScrollMotion() {
     track('.principle', '--quote-progress', box => clamp(-2 * box.top / box.height));
   }
   track('.about', '--unfold', (box, vh) => clamp((vh - box.bottom) / (vh * .48)));
+  track('.work-film', '--flight', (box, vh, el) => {
+    const frame = el.firstElementChild.offsetHeight;
+    // Start moving as the shot enters, finish when the title reaches the top.
+    return clamp((frame * .3 - box.top) / Math.max(1, box.height - frame * .7));
+  }, updateFilm);
   track('.cover', '--stack', (box, vh) =>
     clamp((box.top - vh + box.height * .4) / (box.height * .7)));
   track('.services h2', '--turn', passage);
@@ -1124,7 +1228,7 @@ function mountScrollMotion() {
   function update() {
     frame = 0;
     const vh = window.innerHeight;
-    const values = tracks.map(({el, progress}) => progress(el.getBoundingClientRect(), vh).toFixed(4));
+    const values = tracks.map(({el, progress}) => progress(el.getBoundingClientRect(), vh, el).toFixed(4));
     updateTools(vh);
     // Whole sections can skip past the viewport on a jump back to the top.
     // Measure their stable boxes instead of the moving text inside them.
@@ -1140,6 +1244,7 @@ function mountScrollMotion() {
       if (track.value === values[i]) return;
       track.value = values[i];
       track.el.style.setProperty(track.variable, track.value);
+      track.onChange?.(Number(track.value));
     });
   }
   function schedule() {
