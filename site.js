@@ -327,7 +327,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 // anchors and the scroll-driven film share the same coordinates.
 function mountSmoothScroll(services) {
   const slowMs = 1300;
-  const serviceStepMs = 350;
+  const serviceStepMs = 150;
   const views = document.querySelectorAll(
     '.studio, .exhibit, .case, .process ol, .samples, .invitation, .signoff'
   );
@@ -451,7 +451,7 @@ function mountSmoothScroll(services) {
       // Advance the preview independently of the small amount of page travel.
       if (elapsed > 180 || serviceDelta * delta < 0) serviceDelta = 0;
       serviceDelta += delta;
-      if (Math.abs(serviceDelta) >= 24) {
+      if (Math.abs(serviceDelta) >= 16) {
         serviceDelta = 0;
         const rowY = services.traverse(sign);
         if (rowY === null) {
@@ -1671,11 +1671,12 @@ function mountSculpture() {
     if (reduceMotion.matches) paint();
     else frame = requestAnimationFrame(animate);
   }
-  canvas.parentElement.addEventListener('pointermove', event => {
+  const invitation = canvas.closest('.invitation');
+  invitation.addEventListener('pointermove', event => {
     const rect = canvas.getBoundingClientRect();
     targetTilt = ((event.clientY - rect.top)/rect.height - .5) * .75;
   });
-  canvas.parentElement.addEventListener('pointerleave', () => targetTilt = 0);
+  invitation.addEventListener('pointerleave', () => targetTilt = 0);
   new ResizeObserver(() => {
     canvas.width = canvas.height = Math.min(2000, Math.round(canvas.clientWidth * devicePixelRatio));
     if (visible) paint();

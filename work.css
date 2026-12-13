@@ -96,6 +96,14 @@
   background:var(--stock);color:var(--ink);font:clamp(14px,1.33vw,28px)/1.1 var(--font-body);
 }
 .case:last-child {--stock:#5810d6;--ink:var(--paper)}
+@media (width > 760px) {
+  .case {--rule:color-mix(in srgb,currentColor 24%,transparent)}
+  .case::after {
+    content:"";grid-area:1/1/2/-1;align-self:end;height:1px;margin-inline:-4vw;
+    background:var(--rule);pointer-events:none;
+  }
+  .case-link::before {content:"";align-self:stretch;width:1px;background:var(--rule);margin-right:1.4vw}
+}
 .case-copy {display:contents}
 .case h3 {
   grid-area:2/1/3/-1;margin:0;text-align:center;white-space:nowrap;
@@ -159,6 +167,12 @@
 }
 @media(max-width:760px) {
   .case {grid-template-columns:1fr;grid-template-rows:21vw auto auto;padding:10vw 4vw 4vw}
+  /* Let the yellow sheet end in the same folds as the studio's purple bridge. */
+  .case:last-child::before {
+    content:"";position:absolute;top:-1px;left:32%;width:36%;height:7vw;
+    pointer-events:none;background:var(--yellow);
+    mask:url(assets/figma/bridge.svg) center top / 100% 200% no-repeat;
+  }
   .discipline,.case p {display:none}
   .case h3 {grid-area:1/1}
   .cover {grid-area:2/1;margin:23vw auto 4vw;width:96%}

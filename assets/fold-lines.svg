@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 700" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".26" stop-color="white"/>
+      <stop offset=".74" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <path id="fold" fill="none" stroke="url(#fade)" stroke-width="1.5"
+          d="M0 0 Q172 350 0 700
+             M20 0 Q158 350 20 700
+             M40 0 Q144 350 40 700
+             M60 0 Q130 350 60 700
+             M80 0 Q116 350 80 700"/>
+  </defs>
+  <use href="#fold"/>
+  <use href="#fold" transform="translate(200 0) scale(-1 1)"/>
+</svg>
