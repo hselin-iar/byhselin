@@ -1126,7 +1126,7 @@ function mountTypeMotion() {
 }
 mountTypeMotion();
 
-// Scrub the source at native resolution. Only one seek is in flight at a time.
+// Only one seek is in flight at a time.
 function mountQuoteFilm() {
   const film = select('.principle');
   const video = film.querySelector('video');
@@ -1146,14 +1146,16 @@ function mountQuoteFilm() {
     if (!entry.isIntersecting || reduceMotion.matches) return;
     preload.disconnect();
     video.preload = 'auto';
-    video.src = video.dataset.src;
+    // Pick once so a rotation or resize never downloads a second cut.
+    const compact = matchMedia('(max-width:760px), (max-height:540px)').matches;
+    video.src = compact || navigator.connection?.saveData ? video.dataset.mobile : video.dataset.src;
     video.load();
   }, {rootMargin:'1800px 0px'});
   // Some local static servers don't support byte ranges.
   video.addEventListener('canplay', async () => {
     if (video.seekable.length && video.seekable.end(0)) return;
     try {
-      const response = await fetch(video.dataset.src);
+      const response = await fetch(video.src);
       if (!response.ok) return;
       video.src = URL.createObjectURL(await response.blob());
       video.load();
