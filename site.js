@@ -1237,7 +1237,7 @@ function mountScrollMotion() {
   new ResizeObserver(measureLetters).observe(title);
   document.fonts.ready.then(measureLetters);
   const cues = document.querySelectorAll([
-    '.photo', '.photo > img', '.staircase',
+    '.photo', '.staircase',
     '.spine', '#contact-title', '.imprint'
   ].join(','));
   const playing = new Set();
