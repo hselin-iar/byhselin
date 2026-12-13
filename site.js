@@ -322,6 +322,30 @@ for (let i = 0; i < 10; i++) {
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+// Give the next section a head start, including slides and collapsed samples
+// that the browser's own lazy loading can otherwise skip until interaction.
+const lookAhead = {rootMargin: Math.max(3200, innerHeight * 5) + 'px 0px'};
+function prepareSection(section) {
+  for (const image of section.querySelectorAll('img[loading="lazy"]')) {
+    image.loading = 'eager';
+    image.decode().catch(() => {});
+  }
+}
+const prepareImages = new IntersectionObserver((entries, observer) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    observer.unobserve(entry.target);
+    prepareSection(entry.target);
+  }
+}, lookAhead);
+document.querySelectorAll('.case, .services, .imprint').forEach(el => prepareImages.observe(el));
+// A shortcut can jump across the entire look-ahead window.
+document.querySelectorAll('a[href="#services"], a[href="#studies"]').forEach(link => {
+  const prepare = () => prepareSection(select(link.hash));
+  link.addEventListener('pointerenter', prepare, {once:true});
+  link.addEventListener('focus', prepare, {once:true});
+});
+
 function mountPrints() {
   const exhibit = select('.exhibit');
   const stage = select('.print-stage');
@@ -682,7 +706,7 @@ function mountPrints() {
     if (!entry.isIntersecting) return;
     prints.forEach((_, i) => loadPrint(i, 'low'));
     observer.disconnect();
-  },{rootMargin:'1600px 0px'}).observe(exhibit);
+  }, lookAhead).observe(exhibit);
   new IntersectionObserver(([entry])=>{
     visible = entry.isIntersecting;
     if (visible) resume();
@@ -1200,9 +1224,9 @@ function mountScrollMotion() {
   const clamp = n => Math.max(0, Math.min(1, n));
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
   track('.hero', '--exit', box => clamp(-box.top / box.height));
-  // Let the film fade into the studio after the sticky frame releases.
+  // Finish fading before the video is released from its sticky position.
   track('.principle', '--progress', (box, vh, el) =>
-    clamp(-box.top / (box.height - .4 * el.firstElementChild.offsetHeight)), updateFilm);
+    clamp(-box.top / Math.max(1,box.height - el.firstElementChild.offsetHeight)), updateFilm);
   track('.about', '--unfold', (box, vh) => clamp((vh - box.bottom) / (vh * .48)));
   track('.cover', '--stack', (box, vh) =>
     clamp((box.top - vh + box.height * .4) / (box.height * .7)));

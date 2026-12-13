@@ -120,8 +120,6 @@
 .cover img[data-depth="0"] {z-index:3}
 .cover img[data-depth="1"] {z-index:2;transform:translate(-1%,-15%) rotate(-2.5deg) scale(.94)}
 .cover img[data-depth="2"] {z-index:1;transform:translate(1%,-30%) rotate(2deg) scale(.88)}
-#saga-preview img:nth-child(2) {object-position:50% 39.8%}
-#saga-preview img:nth-child(3) {object-position:50% 83.6%}
 .case p {grid-area:4/1;font:500 clamp(16px,1.52vw,34px)/1.15 var(--font-body);letter-spacing:-.035em;max-width:40ch;padding:2.8vw 2vw 3.2vw 0;text-wrap:pretty}
 .views:not([hidden]) {grid-area:4/2;position:relative;display:flex;align-items:center;justify-self:end}
 .views span {width:7em;text-align:center}
