@@ -96,7 +96,8 @@
 .discipline span {border-right:1px solid;padding-right:.8em}
 .case-link {grid-area:1/2;display:flex;align-items:center;justify-self:end;gap:.55em;min-height:max(6.2vw,62px);white-space:nowrap}
 .case-link span {font:2.35em/1 var(--font-body);transition:translate .25s}
-.case-link:after {content:"";position:absolute;inset:0;touch-action:pan-y pinch-zoom}
+.case-link {touch-action:pan-y pinch-zoom;user-select:none}
+.case-link:after {content:"";position:absolute;inset:0}
 .case-link:is(:hover,:focus-visible) span {translate:10% -10%}
 .cover {
   grid-area:3/1/4/-1;justify-self:center;position:relative;isolation:isolate;
@@ -126,12 +127,23 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .cover img {transition:transform .72s var(--snap)}
+  /* Spread the two back cards as their stack enters the viewport. */
+  .cover img[data-depth="1"] {translate:0 calc(13% * var(--stack,0))}
+  .cover img[data-depth="2"] {translate:0 calc(26% * var(--stack,0))}
+  .cover.dragging img[data-depth="0"] {
+    transform:translateX(calc(var(--pull) * 100%)) rotate(calc(var(--pull) * 10deg));
+    transition:none;
+  }
+  .cover.dragging + .case-link:after {cursor:grabbing}
   .cover img.leaving {transition:none;animation:restack .78s ease-in-out}
 }
 @keyframes restack {
-  0% {z-index:4;transform:none}
+  0% {z-index:4;transform:translateX(calc(var(--release) * 100%)) rotate(calc(var(--release) * 10deg))}
   24% {opacity:1}
-  48% {z-index:4;transform:translate(22%,18%) rotate(9deg);opacity:0}
+  48% {
+    z-index:4;opacity:0;
+    transform:translate(calc(var(--release) * 100% + var(--side) * 22%),18%) rotate(calc(var(--side) * 9deg));
+  }
   49% {z-index:0;transform:translateY(-34%) scale(.84);opacity:0}
   100% {opacity:1}
 }

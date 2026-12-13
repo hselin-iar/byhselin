@@ -179,9 +179,11 @@ const catalog = collections.flatMap(({name,pieces}) =>
 const sequence = ['samanvay','scrollr-footer','saga-edition','lobster','saga-web','charcoal','auction','phone','saga-pass','retriever','scrollr','samanvay-2','saga-timeline','saga-poster','sword','saga-testimonials','paris','tower'];
 const rank = id => sequence.includes(id) ? sequence.indexOf(id) : sequence.length;
 const artwork = catalog.sort((a,b) => rank(a.id) - rank(b.id));
-let piece = 0;
+let piece = 0, gallerySource, zoom;
 const art = select('.art');
 function showPiece(index) {
+  if (viewer.classList.contains('closing')) return;
+  zoom?.cancel();
   piece = (index + artwork.length) % artwork.length;
   const selected = artwork[piece];
   const {src,preview,description} = selected;
@@ -194,16 +196,55 @@ function showPiece(index) {
   original.src = src;
 }
 
-function openGallery(index) {
+// Match the cropped tile with a uniform scale before revealing the whole print.
+function zoomPrint(closing) {
+  if (reduceMotion.matches || piece !== gallerySource?.index) return;
+  const from = gallerySource.button.getBoundingClientRect();
+  const to = art.getBoundingClientRect();
+  if (!from.width || !to.width || !to.height) return;
+  const scale = Math.max(from.width / to.width, from.height / to.height);
+  const x = from.left - to.left + (from.width - to.width) / 2;
+  const y = from.top - to.top + (from.height - to.height) / 2;
+  const cropX = (to.width - from.width / scale) / 2;
+  const cropY = (to.height - from.height / scale) / 2;
+  const tile = {transform:`translate(${x}px,${y}px) scale(${scale})`,clipPath:`inset(${cropY}px ${cropX}px)`};
+  const full = {transform:'none',clipPath:'inset(0px)'};
+  return art.animate(closing ? [full,tile] : [tile,full], {
+    duration:closing ? 270 : 450, easing:'cubic-bezier(.2,.8,.16,1)'
+  });
+}
+
+function openGallery(index, button) {
+  gallerySource = {index,button};
   showPiece(index);
   viewer.showModal();
+  requestAnimationFrame(() => {
+    if (viewer.open && !viewer.classList.contains('closing')) zoom = zoomPrint(false);
+  });
+}
+
+async function closeGallery() {
+  if (!viewer.open || viewer.classList.contains('closing')) return;
+  viewer.classList.add('closing');
+  if (zoom?.playState === 'running' && !reduceMotion.matches) {
+    zoom.reverse();
+  } else {
+    zoom = zoomPrint(true);
+  }
+  if (zoom) await zoom.finished.catch(() => {});
+  viewer.close();
+  viewer.classList.remove('closing');
 }
 
 select('#prev').onclick = () => showPiece(piece - 1);
 select('#next').onclick = () => showPiece(piece + 1);
-select('#close').onclick = () => viewer.close();
+select('#close').onclick = closeGallery;
+viewer.oncancel = event => {
+  event.preventDefault();
+  closeGallery();
+};
 viewer.onclick = event => {
-  if (event.target === viewer) viewer.close();
+  if (event.target === viewer) closeGallery();
 };
 viewer.onkeydown = event => {
   if (event.key === 'ArrowLeft') showPiece(piece - 1);
@@ -301,7 +342,7 @@ function mountPrints() {
     button.append(image);
     button.onclick = event => {
       if (event.detail && moved) return;
-      openGallery(i);
+      openGallery(i,button);
     };
     stage.append(button);
     return print;
@@ -403,6 +444,22 @@ function mountPrints() {
     current = position;
   }
 
+  // Measure motion in pixels so a wide panorama coasts at the same speed as a portrait.
+  function pan(start, dx) {
+    if (mobile) {
+      let i = Math.floor(start);
+      let offset = dx + (start - i) * centerDistance(i);
+      while (offset < 0) offset += centerDistance(--i);
+      while (offset >= centerDistance(i)) offset -= centerDistance(i++);
+      const fraction = offset / centerDistance(i);
+      current = i + fraction;
+      moveHead((wrap(i) + Math.acos(1 - 2 * fraction) / Math.PI) * interval);
+    } else {
+      current = start + dx / (width * .31);
+      moveHead(wrap(current) * interval);
+    }
+    dirty = true;
+  }
   function schedule() {
     if (!request && visible && !viewer.open && !document.hidden) request = requestAnimationFrame(tick);
   }
@@ -416,7 +473,12 @@ function mountPrints() {
       && prints[centeredPrint()].image.complete;
     if (slide) {
       const progress = clamp((now - slide.start) / slide.duration);
-      current = mix(slide.from, slide.to, smooth(progress));
+      if (slide.coast) {
+        pan(slide.from, slide.coast * (1 - (1 - progress) ** 3));
+      } else {
+        current = mix(slide.from, slide.to, slide.snap ? 1 - (1 - progress) ** 3 : smooth(progress));
+        if (slide.snap) moveHead(wrap(current) * interval);
+      }
       dirty = true;
       if (progress === 1) slide = null;
     } else if (playing) {
@@ -429,18 +491,18 @@ function mountPrints() {
     }
     if (playing || slide) schedule();
   }
-  function goTo(index) {
+  function goTo(index, snap = false) {
     // Take the short route through the join between the last and first images.
     const to = index - count * Math.round((index - current) / count);
     const distance = Math.abs(to - current);
-    moveHead(wrap(index) * interval);
     slide = null;
     if (reduceMotion.matches || distance < .001) {
       current = to;
       dirty = true;
     } else {
-      slide = {from:current, to, start:performance.now(), duration:Math.min(1200, 340 + 200 * distance)};
+      slide = {from:current, to, snap, start:performance.now(), duration:Math.min(1200, 340 + 200 * distance)};
     }
+    if (!slide || !snap) moveHead(wrap(index) * interval);
     lastPlay = null;
     schedule();
   }
@@ -508,40 +570,42 @@ function mountPrints() {
   stage.addEventListener('pointerdown',event=>{
     if (!event.isPrimary || event.button !== 0) return;
     event.target.setPointerCapture(event.pointerId);
-    drag = {x:event.clientX,start:current,id:event.pointerId};
+    if (slide?.coast) slide = null;
+    lastPlay = null;
+    drag = {x:event.clientX,start:current,id:event.pointerId,dx:0,time:event.timeStamp,speed:0};
     moved = false;
   });
   stage.addEventListener('pointermove',event=>{
     if (!drag || drag.id !== event.pointerId) return;
     const dx = drag.x-event.clientX;
     if (!moved && Math.abs(dx)<6) return;
+    const elapsed = Math.max(1,event.timeStamp - drag.time);
+    const speed = (dx - drag.dx) / elapsed;
+    drag.speed = moved ? mix(drag.speed, speed, 1 - Math.exp(-elapsed / 32)) : speed;
+    drag.dx = dx;
+    drag.time = event.timeStamp;
     moved = true;
     slide = null;
-    dirty = true;
     stage.classList.add('dragging');
-    if (mobile) {
-      // Convert the finger's movement to strip distance, including partial panoramas.
-      let i = Math.floor(drag.start);
-      let offset = dx + (drag.start - i) * centerDistance(i);
-      while (offset < 0) offset += centerDistance(--i);
-      while (offset >= centerDistance(i)) offset -= centerDistance(i++);
-      const fraction = offset / centerDistance(i);
-      current = i + fraction;
-      moveHead((wrap(i) + Math.acos(1 - 2 * fraction) / Math.PI) * interval);
-    } else {
-      current = drag.start + dx / (width * .31);
-      moveHead(wrap(Math.round(current)) * interval);
-    }
+    pan(drag.start, dx);
     schedule();
   });
   function release(event) {
     if (!drag || drag.id !== event.pointerId) return;
-    const start = drag.start;
+    const {start, speed, time:sampleTime} = drag;
+    const flick = event.type === 'pointerup' && event.timeStamp - sampleTime < 80 && !reduceMotion.matches;
     drag = null;
+    lastPlay = null;
     stage.classList.remove('dragging');
+    if (moved && mobile && flick && Math.abs(speed) > .1) {
+      const velocity = Math.max(-3, Math.min(3, speed));
+      const duration = 240 + 135 * Math.abs(velocity);
+      slide = {from:current, start:performance.now(), duration, coast:velocity * duration / 3};
+    }
     if (moved && !mobile) {
       const change = current - start;
-      step(Math.abs(change)>.12 && Math.round(start)===Math.round(current) ? Math.sign(change) : 0);
+      const step = flick && Math.abs(speed) > .55 ? Math.sign(speed) : Math.abs(change) > .12 ? Math.sign(change) : 0;
+      goTo(Math.round(current) + (Math.round(start) === Math.round(current) ? step : 0), true);
     } else schedule();
   }
   stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = release;
@@ -619,9 +683,12 @@ function mountCase(study) {
     return visible && !paused && !start && !document.hidden && !reduceMotion.matches;
   }
 
-  function move(step) {
+  function move(step, pull = 0) {
     const index = (current + step + images.length) % images.length;
     if (index !== current) {
+      const front = images[current];
+      front.style.setProperty('--release', pull);
+      front.style.setProperty('--side', Math.sign(pull) || 1);
       images.forEach((image, i) => {
         image.classList.toggle('leaving', i === current && !reduceMotion.matches);
         image.dataset.depth = (i - index + images.length) % images.length;
@@ -665,25 +732,41 @@ function mountCase(study) {
     move(step);
   };
 
-  // A tap follows the project link. Only a deliberate horizontal swipe changes the view.
-  study.ontouchstart = event => {
-    start = event.touches.length === 1 ? event.touches[0] : null;
+  // The link covers the whole study. Keep taps, vertical scrolling and the
+  // playback buttons native while letting the front card follow a horizontal drag.
+  const link = study.querySelector('.case-link');
+  link.draggable = false;
+  let dragged = false;
+  link.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    dragged = false;
+    start = {id:event.pointerId, x:event.clientX, y:event.clientY, width:cover.clientWidth};
     clearTimeout(timer);
-  };
-  study.ontouchcancel = () => {
+    link.setPointerCapture(event.pointerId);
+  });
+  link.addEventListener('pointermove', event => {
+    if (start?.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    if (!dragged && (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(event.clientY - start.y) * 1.3)) return;
+    dragged = true;
+    start.pull = .65 * Math.tanh(dx / (.65 * start.width));
+    cover.classList.add('dragging');
+    cover.style.setProperty('--pull', start.pull);
+  });
+  function releaseCard(event) {
+    if (start?.id !== event.pointerId) return;
+    const {pull, width} = start;
     start = null;
-    schedule();
-  };
-  study.ontouchend = event => {
-    if (!start) return schedule();
-    const end = event.changedTouches[0];
-    const dx = end.clientX - start.clientX;
-    const dy = end.clientY - start.clientY;
-    start = null;
-    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return schedule();
-    if (event.cancelable) event.preventDefault();
-    move(dx < 0 ? 1 : -1);
-  };
+    cover.classList.remove('dragging');
+    cover.style.removeProperty('--pull');
+    if (dragged && event.type === 'pointerup' && Math.abs(pull) * width > Math.min(72, width * .12)) {
+      move(pull < 0 ? 1 : -1, pull);
+    } else schedule();
+  }
+  link.onpointerup = link.onpointercancel = link.onlostpointercapture = releaseCard;
+  link.addEventListener('click', event => {
+    if (dragged && event.detail) event.preventDefault();
+  });
 }
 document.querySelectorAll('.case').forEach(mountCase);
 
@@ -1021,6 +1104,8 @@ function mountScrollMotion() {
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
   track('.hero', '--exit', box => clamp(-box.top / box.height));
   track('.about', '--unfold', (box, vh) => clamp((vh - box.bottom) / (vh * .48)));
+  track('.cover', '--stack', (box, vh) =>
+    clamp((box.top - vh + box.height * .4) / (box.height * .7)));
   track('.services h2', '--turn', passage);
   // Reverse along the same path on upward scroll. Finish before the reading area.
   track('#about-title, .process h2, #services-title', '--remaining',

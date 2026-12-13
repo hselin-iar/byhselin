@@ -125,6 +125,41 @@ figure:last-child .waves {width:1143.32em;left:148em}
 blockquote {font-size:40em;font-weight:600;line-height:1;width:24em}
 figure:nth-child(2) blockquote {width:23.2em}
 figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
+
+/* The paper moves past the two lines of type in the normal scroll flow. */
+.principle {
+  --split:48%;
+  position:relative;isolation:isolate;background:var(--paper);
+  margin-top:calc(-1 * var(--curve));border-radius:var(--curve) var(--curve) 0 0;
+}
+.principle::before {
+  content:"";position:absolute;inset:var(--split) 0 -1px;background:var(--black);border-radius:inherit;
+}
+.saying {position:relative;padding:7vw 4vw 9vw;color:white;mix-blend-mode:difference}
+.saying p {font:500 9vw/.98 var(--font-body);letter-spacing:-.047em}
+.saying p+p {margin-top:.98em;text-align:right}
+.saying span {display:block}
+.saying em {font-style:normal}
+@media (max-width:760px) {
+  .principle {--split:46%}
+  .saying {padding:14vw 5vw 24vw}
+  .saying p {font-size:13.6vw}
+  .saying p+p {margin-top:1.32em}
+  .saying em {display:block}
+}
+@media (prefers-reduced-motion:no-preference) and (min-width:761px) {
+  .principle::after {content:"";display:block;height:min(70svh,52vw)}
+  .saying {position:sticky;top:max(7svh,50svh - 30vw);padding-block:min(7vw,9svh) min(9vw,12svh)}
+  .saying p {font-size:min(9vw,13svh)}
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:760px) and (max-aspect-ratio:4/5) {
+  .principle::after {content:"";display:block;height:96vw}
+  .saying {position:sticky;top:max(0px,50svh - 59vw)}
+}
+@media (forced-colors:active) {
+  .saying {mix-blend-mode:normal;color:CanvasText}
+}
+
 /* The team portrait has its own space below the folding title. */
 .about {
   padding-bottom:248em;
@@ -352,11 +387,19 @@ html:has(dialog[open]) {overflow:hidden}
   @keyframes check-letter {from {stroke-dashoffset:1}}
 }
 .lightbox {
-  margin:auto;padding:0;border:0;overflow:visible;color:var(--black);
-  background:white;box-shadow:0 12px 50px #1a1a1a22,0 2px 6px #1a1a1a0d;
+  margin:auto;padding:0;border:0;overflow:visible;color:var(--black);background:transparent;
 }
 .lightbox::backdrop {background:rgb(255 255 255 / .72);backdrop-filter:blur(6px)}
-.lightbox .art {max-width:min(86vw,100vw - 144px);max-height:88dvh;touch-action:pan-y pinch-zoom}
+.lightbox .art {
+  max-width:min(86vw,100vw - 144px);max-height:88dvh;touch-action:pan-y pinch-zoom;
+  background:white;box-shadow:0 12px 50px #1a1a1a22,0 2px 6px #1a1a1a0d;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lightbox[open]::backdrop,.lightbox[open] button {animation:gallery-fade .26s ease-out}
+  .lightbox.closing::backdrop,.lightbox.closing button {animation:gallery-exit .26s ease-in forwards}
+  @keyframes gallery-fade {from {opacity:0}}
+  @keyframes gallery-exit {to {opacity:0}}
+}
 .lightbox button {
   position:fixed;display:grid;place-items:center;width:48px;height:48px;
   background:white;border:1px solid var(--black);border-radius:50%;font:26px/1 var(--font-body);
