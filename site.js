@@ -172,7 +172,8 @@ mountInquiry();
 const viewer = select('.lightbox');
 const catalog = collections.flatMap(({name,pieces}) =>
   pieces.map(([id,description]) => ({
-    id, name, description, src: 'assets/work/' + id + (id === 'tower' ? '.jpg' : '.png')
+    id, name, description, preview: 'assets/work/preview/' + id + '.webp',
+    src: 'assets/work/' + id + (id === 'tower' ? '.jpg' : '.png')
   }))
 );
 // Mix media and formats around the loop. Additions to the collections follow automatically.
@@ -183,9 +184,15 @@ let piece = 0;
 const art = select('.art');
 function showPiece(index) {
   piece = (index + artwork.length) % artwork.length;
-  const {src,description} = artwork[piece];
+  const selected = artwork[piece];
+  const {src,preview,description} = selected;
   art.alt = description;
-  art.src = src;
+  art.src = preview;
+  const original = new Image();
+  original.onload = () => {
+    if (artwork[piece] === selected && viewer.open) art.src = src;
+  };
+  original.src = src;
 }
 
 function openGallery(index) {
@@ -279,10 +286,14 @@ function mountPrints() {
     button.setAttribute('aria-label', description);
     const image = new Image();
     image.alt = '';
-    image.loading = 'lazy';
     image.draggable = false;
-    image.src = src;
-    const print = {button, aspect:1};
+    image.decoding = 'async';
+    const print = {button, image, aspect:1};
+    image.onerror = () => {
+      // Don't stall playback if even the original is unavailable.
+      image.onerror = schedule;
+      image.src = src;
+    };
     image.onload = () => {
       print.aspect = image.naturalWidth / image.naturalHeight;
       dirty = true;
@@ -296,6 +307,17 @@ function mountPrints() {
     stage.append(button);
     return print;
   });
+
+  // The opening frame straddles both ends of the loop. Fetch it before scrolling.
+  function loadPrint(i, priority) {
+    const {image} = prints[i];
+    if (image.hasAttribute('src')) return;
+    image.fetchPriority = priority;
+    image.src = artwork[i].preview;
+  }
+  for (const offset of [0, 1, -1, 2, -2]) {
+    loadPrint(wrap(offset), offset === 0 ? 'high' : 'auto');
+  }
 
   function measure() {
     width = stage.clientWidth;
@@ -391,7 +413,8 @@ function mountPrints() {
       lastPlay = null;
       return;
     }
-    const playing = !paused && !reduceMotion.matches && !drag && !scrubbing && !keyboardFocus;
+    const playing = !paused && !reduceMotion.matches && !drag && !scrubbing && !keyboardFocus
+      && prints[centeredPrint()].image.complete;
     if (slide) {
       const progress = clamp((now - slide.start) / slide.duration);
       current = mix(slide.from, slide.to, smooth(progress));
@@ -550,9 +573,9 @@ function mountPrints() {
   draw();
   new IntersectionObserver(([entry], observer)=>{
     if (!entry.isIntersecting) return;
-    prints.forEach(({button})=>button.firstChild.loading='eager');
+    prints.forEach((_, i) => loadPrint(i, 'low'));
     observer.disconnect();
-  },{rootMargin:'400px'}).observe(exhibit);
+  },{rootMargin:'1600px 0px'}).observe(exhibit);
   new IntersectionObserver(([entry])=>{
     visible = entry.isIntersecting;
     if (visible) resume();
