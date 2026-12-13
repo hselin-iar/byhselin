@@ -84,14 +84,14 @@
   .work-ruler {padding-left:var(--ruler-gap)}
 }
 
-/* The two names fill the same measure, with the artwork stacked below. */
+/* Both titles share a single-line scale sized for the longer name. */
 .cases {
   position:relative;background:var(--black);color:var(--paper);isolation:isolate;overflow:clip;
   border-radius:0 0 var(--curve) var(--curve);
 }
 .case {
   --stock:var(--yellow);--ink:var(--black);
-  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 27vw auto auto;
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 20vw auto auto;
   align-items:center;position:relative;isolation:isolate;padding:0 4vw;
   background:var(--stock);color:var(--ink);font:clamp(14px,1.33vw,28px)/1.1 var(--font-body);
 }
@@ -99,9 +99,8 @@
 .case-copy {display:contents}
 .case h3 {
   grid-area:2/1/3/-1;margin:0;text-align:center;white-space:nowrap;
-  font:600 25.4vw/.96 var(--font-body);letter-spacing:-.047em;
+  font:600 16.5vw/.96 var(--font-body);letter-spacing:-.047em;
 }
-#saga-title {font-size:16.5vw}
 .discipline {grid-area:1/1;display:flex;align-items:center;gap:.8em}
 .discipline span {border-right:1px solid;padding-right:.8em}
 .case-link {grid-area:1/2;display:flex;align-items:center;justify-self:end;gap:.55em;min-height:max(6.2vw,62px);white-space:nowrap}
@@ -159,7 +158,7 @@
   .case:first-of-type {position:sticky;top:min(0px,100svh - var(--case-height))}
 }
 @media(max-width:760px) {
-  .case {grid-template-columns:1fr;grid-template-rows:28vw auto auto;padding:10vw 4vw 4vw}
+  .case {grid-template-columns:1fr;grid-template-rows:21vw auto auto;padding:10vw 4vw 4vw}
   .discipline,.case p {display:none}
   .case h3 {grid-area:1/1}
   .cover {grid-area:2/1;margin:23vw auto 4vw;width:96%}
