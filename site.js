@@ -1102,63 +1102,61 @@ function mountTypeMotion() {
 }
 mountTypeMotion();
 
-// Keep the video paused. If the decoder is busy, seek straight to the latest
-// requested frame once it finishes, even when the visitor changes direction.
-function mountWorkFilm() {
-  const film = select('.work-film');
+// Scrub the source at native resolution. Only one seek is in flight at a time.
+function mountQuoteFilm() {
+  const film = select('.principle');
   const video = film.querySelector('video');
-  let progress = 0;
-  let loading = false;
+  let target = 0;
   function seek() {
-    if (reduceMotion.matches || video.seeking || !Number.isFinite(video.duration)) return;
-    const time = progress * (video.duration - 1/30);
+    if (reduceMotion.matches || video.seeking || !Number.isFinite(video.duration)
+      || !video.seekable.length || !video.seekable.end(0)) return;
+    const time = Math.min(target, video.duration - 1/30);
     if (Math.abs(video.currentTime - time) > 1/60) video.currentTime = time;
   }
   video.addEventListener('loadedmetadata', seek);
+  video.addEventListener('canplay', seek);
   video.addEventListener('seeked', seek);
-  // A short local blob stays seekable even on hosts without byte-range support.
-  const preload = new IntersectionObserver(async ([entry]) => {
-    if (!entry.isIntersecting || reduceMotion.matches || loading) return;
+
+  // Stream the first frames while the rest of the shot is downloading.
+  const preload = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || reduceMotion.matches) return;
     preload.disconnect();
-    loading = true;
-    const source = matchMedia('(max-width:760px) and (orientation:portrait)').matches
-      ? 'assets/work/tunnel-mobile.mp4' : 'assets/work/tunnel.mp4';
+    video.preload = 'auto';
+    video.src = video.dataset.src;
+    video.load();
+  }, {rootMargin:'1800px 0px'});
+  // Some local static servers don't support byte ranges.
+  video.addEventListener('canplay', async () => {
+    if (video.seekable.length && video.seekable.end(0)) return;
     try {
-      const response = await fetch(source);
+      const response = await fetch(video.dataset.src);
       if (!response.ok) return;
       video.src = URL.createObjectURL(await response.blob());
       video.load();
     } catch {
-      // The poster still dissolves into the heading if the connection drops.
-    } finally {
-      loading = false;
+      // Keep the full-resolution poster under the quotes if loading fails.
     }
-  }, {rootMargin:'1400px 0px'});
+  }, {once:true});
   function sync() {
     if (reduceMotion.matches) {
       preload.disconnect();
       if (video.readyState) video.currentTime = 0;
-    } else if (!video.src && !loading) preload.observe(film);
+    } else if (!video.src) preload.observe(film);
   }
   if (CSS.supports('height','100lvh')) film.classList.add('scrub');
-  // Tabbing directly from the call link must not put focus behind the film.
-  select('.exhibit').addEventListener('focusin', event => {
-    if (!reduceMotion.matches && progress < .92 && event.target.matches(':focus-visible')) {
-      event.target.scrollIntoView({block:'center',behavior:'instant'});
-    }
-  });
   reduceMotion.addEventListener('change', sync);
   sync();
-  return value => {
-    progress = value;
-    film.classList.toggle('revealed',progress >= .92);
+
+  return progress => {
+    // Swap lines at the silhouette, then cut before the solid cyan tail.
+    target = progress < .5 ? 4.24 * progress : 2.12 + (progress - .5) * 2.3;
     seek();
   };
 }
 
 function mountScrollMotion() {
   const updateTools = mountToolMotion(serviceTools);
-  const updateFilm = mountWorkFilm();
+  const updateFilm = mountQuoteFilm();
   // Keep one accessible heading while each glyph travels from the rosette.
   const title = select('#services-title');
   const word = title.firstElementChild;
@@ -1202,17 +1200,10 @@ function mountScrollMotion() {
   const clamp = n => Math.max(0, Math.min(1, n));
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
   track('.hero', '--exit', box => clamp(-box.top / box.height));
-  // The phone quote holds for one viewport, half of the section's height.
-  if (CSS.supports('height', '100lvh')) {
-    select('.principle').classList.add('quote-motion');
-    track('.principle', '--quote-progress', box => clamp(-2 * box.top / box.height));
-  }
+  // Let the film fade into the studio after the sticky frame releases.
+  track('.principle', '--progress', (box, vh, el) =>
+    clamp(-box.top / (box.height - .4 * el.firstElementChild.offsetHeight)), updateFilm);
   track('.about', '--unfold', (box, vh) => clamp((vh - box.bottom) / (vh * .48)));
-  track('.work-film', '--flight', (box, vh, el) => {
-    const frame = el.firstElementChild.offsetHeight;
-    // Start moving as the shot enters, finish when the title reaches the top.
-    return clamp((frame * .3 - box.top) / Math.max(1, box.height - frame * .7));
-  }, updateFilm);
   track('.cover', '--stack', (box, vh) =>
     clamp((box.top - vh + box.height * .4) / (box.height * .7)));
   track('.services h2', '--turn', passage);

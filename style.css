@@ -126,66 +126,82 @@ blockquote {font-size:40em;font-weight:600;line-height:1;width:24em}
 figure:nth-child(2) blockquote {width:23.2em}
 figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 
-/* The paper moves past the two lines of type in the normal scroll flow. */
+/* A letterboxed film between the last testimonial and the studio. */
 .principle {
-  --split:48%;
-  position:relative;isolation:isolate;background:var(--paper);
+  position:relative;background:var(--black);color:white;
   margin-top:calc(-1 * var(--curve));border-radius:var(--curve) var(--curve) 0 0;
+  overflow:clip;isolation:isolate;
 }
-.principle::before {
-  content:"";position:absolute;inset:var(--split) 0 -1px;background:var(--black);border-radius:inherit;
+.cinema {
+  --line:linear-gradient(#bdbdbd70 0 0);
+  --frame:min(80vw,128lvh);
+  --height:calc(var(--frame) * .5625);
+  position:relative;display:grid;place-items:center;padding-block:8vw;background:#080808;
 }
-.saying {position:relative;padding:7vw 4vw 9vw;color:white;mix-blend-mode:difference}
-.saying p {font:500 9vw/.98 var(--font-body);letter-spacing:-.047em}
-.saying p+p {margin-top:.98em;text-align:right}
-.saying p > span {display:block}
-.saying em {font-style:normal}
-@media (max-width:760px) {
-  .principle {--split:46%}
-  .saying {padding:14vw 5vw 24vw}
-  .saying p {font-size:13.6vw}
-  .saying p+p {margin-top:1.32em}
-  .saying p+p em {display:block}
+.cinema::before,.cinema::after {
+  content:"";position:absolute;inset:0 0 auto;height:calc((100% - var(--height)) / 2);
+  opacity:calc(1 - var(--open,0));
+  box-sizing:border-box;border-bottom:1px solid #bdbdbd70;
+  background:
+    var(--line) 23% 0/1px 100%,var(--line) 0 56%/23% 1px,
+    var(--line) 74% 100%/1px 56%,var(--line) 100% 44%/26% 1px;
+  background-repeat:no-repeat;
 }
-@media (prefers-reduced-motion:no-preference) and (min-width:761px) {
-  .principle::after {content:"";display:block;height:min(70svh,52vw)}
-  .saying {position:sticky;top:max(7svh,50svh - 30vw);padding-block:min(7vw,9svh) min(9vw,12svh)}
-  .saying p {font-size:min(9vw,13svh)}
+.cinema::after {inset:auto 0 0;rotate:180deg}
+.screen {
+  position:relative;width:var(--frame);height:var(--height);
+  display:grid;place-items:center;isolation:isolate;overflow:hidden;
 }
-@media (prefers-reduced-motion:no-preference) and (max-width:760px) and (max-aspect-ratio:4/5) and (forced-colors:none) {
-  /* Hold one sentence at a time. The full stop grows into the next sheet. */
-  .principle.quote-motion {height:200lvh}
-  .quote-motion::before {top:85%}
-  .quote-motion .saying {
-    --iris:clamp(0,(var(--quote-progress) - .12) / .59,1);
-    --rise:clamp(0,(var(--quote-progress) - .39) / .45,1);
-    position:sticky;top:0;height:100lvh;overflow:clip;
-    display:grid;place-items:center;padding:0;mix-blend-mode:normal;
+.screen video {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% center;
+  filter:contrast(1.15) saturate(1.06);
+}
+.saying {
+  position:relative;display:grid;place-items:center;text-align:center;width:100%;height:100%;
+  background:rgb(0 0 0 / .62);padding-block:1em;
+}
+.saying p {font:720 min(5vw,8lvh)/1.02 var(--font-body);letter-spacing:-.018em}
+.saying span {display:block}
+.saying em {display:inline-block;font-style:normal;transform:skewX(-10deg)}
+@media (max-aspect-ratio:1/1) {
+  .cinema {--frame:100vw;--height:86vw;padding-block:14vw}
+  .saying p {font-size:8.8vw}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .principle.scrub {height:340lvh}
+  .scrub .cinema {
+    --p:var(--progress,0);
+    --expand:clamp(0,var(--p) * 5,1);
+    --open:calc(var(--expand) * var(--expand) * (3 - 2 * var(--expand)));
+    --start:min(80vw,128lvh);
+    --frame:calc(var(--start) + (100vw - var(--start)) * var(--open));
+    --height:calc(var(--start) * .5625 * (1 - var(--open)) + 100lvh * var(--open));
+    --first:clamp(0,min((var(--p) - .18) / .075,(.5 - var(--p)) / .065),1);
+    --last:clamp(0,min((var(--p) - .51) / .075,(.86 - var(--p)) / .07),1);
+    position:sticky;top:0;height:100lvh;padding:0;
+    opacity:clamp(0,(1 - var(--p)) / .2,1);
   }
-  .quote-motion p {
-    grid-area:1/1;width:90vw;font-size:min(31.5vw,21lvh);
-    font-weight:530;line-height:.9;letter-spacing:-.04em;
-    color:rgb(26 26 26 / calc((.55 - var(--quote-progress)) * 4));
-    transform:translateY(calc(-17lvh * var(--iris)));
+  .scrub .saying {
+    --light:clamp(0,(var(--p) - .49) / .08,1);
+    --shade:max(var(--first),var(--light));
+    background:
+      radial-gradient(ellipse at center,rgb(0 0 0 / calc(.34 * var(--shade))),transparent 78%),
+      rgb(0 0 0 / calc(.31 * var(--shade) + .2 * var(--light)));
+    padding:0;
   }
-  .quote-motion p > span {font-size:.62em;line-height:1.06;margin-top:.25em}
-  .quote-motion p:first-child em {font-size:1.88em;line-height:.84}
-  .quote-motion .stop {position:relative;color:transparent}
-  .quote-motion .stop::after {
-    content:"";position:absolute;left:.112em;bottom:.37em;
-    width:calc(.135em + 170lvh * var(--iris) * var(--iris));aspect-ratio:1;
-    translate:calc(-50% - 34vw * var(--iris)) 50%;
-    border-radius:50%;background:var(--black);pointer-events:none;
+  .scrub .saying p {
+    grid-area:1/1;font-size:min(9.4vw,18lvh);white-space:nowrap;
+    --center:.34;
+    --show:var(--first);
+    transform:translateY(calc(.28em * clamp(-1,(var(--center) - var(--p)) / .09,1) * (1 - var(--show))));
+    opacity:var(--show);
   }
-  .quote-motion p+p {
-    margin-top:0;color:var(--paper);
-    transform:translateY(calc(27lvh * (1 - var(--rise)) * (1 - var(--rise)))) scale(calc(.65 + .35 * var(--rise)));
-    opacity:clamp(0,(var(--quote-progress) - .45) * 7,1);
+  .scrub .saying p+p {--center:.68;--show:var(--last)}
+  @media (max-aspect-ratio:1/1) {
+    .scrub .cinema {--start:92vw}
+    .scrub .saying p {font-size:14.8vw;line-height:1.04}
+    .scrub .saying em {display:block}
   }
-  .quote-motion p+p em {font-size:1.05em;line-height:1.02}
-}
-@media (forced-colors:active) {
-  .saying {mix-blend-mode:normal;color:CanvasText}
 }
 
 /* The team portrait has its own space below the folding title. */
