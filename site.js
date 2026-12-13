@@ -661,6 +661,92 @@ function mountPrints() {
 }
 mountPrints();
 
+const reader = select('#case-reader');
+const pages = reader.querySelector('.reader-pages');
+const closeStudy = reader.querySelector('.reader-close');
+let opener;
+
+// Keep the tapped detail in place while changing the scale of a spread.
+function zoomSpread(button, event) {
+  const frame = button.parentElement;
+  const image = button.firstElementChild;
+  const before = button.getBoundingClientRect();
+  const x = event.detail ? event.clientX : reader.clientWidth / 2;
+  const y = event.detail ? event.clientY : Math.max(before.top, reader.clientHeight / 2);
+  const enlarged = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', enlarged);
+  if (enlarged) image.src = 'assets/studies/' + image.dataset.file + '.webp';
+  const after = button.getBoundingClientRect();
+  frame.scrollLeft += after.left + (x - before.left) * after.width / before.width - x;
+  reader.scrollTop += after.top + (y - before.top) * after.height / before.height - y;
+}
+
+function openStudy(link, front) {
+  const id = link.dataset.study;
+  const content = select('#' + id + '-story').content.cloneNode(true);
+  const compact = matchMedia('(max-width:760px)').matches;
+  const study = link.closest('.case');
+  content.querySelectorAll('img').forEach((image, i) => {
+    const frame = document.createElement('div');
+    const button = document.createElement('button');
+    frame.className = 'spread';
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-label', 'Zoom artwork. ' + image.alt);
+    button.onclick = event => zoomSpread(button, event);
+    image.replaceWith(frame);
+    frame.append(button);
+    button.append(image);
+    // Show the cached first card while the full opening spread is in flight.
+    if (i === 0) {
+      frame.style.backgroundImage = 'url("' + study.querySelector('.cover img').src + '")';
+      image.onload = () => frame.style.removeProperty('background-image');
+    }
+    image.draggable = false;
+    image.loading = i === 0 ? 'eager' : 'lazy';
+    image.decoding = 'async';
+    image.src = 'assets/studies/' + (compact ? 'compact/' : '') + image.dataset.file + '.webp';
+  });
+
+  opener = link;
+  const rect = front.getBoundingClientRect();
+  reader.querySelector('h2').textContent = study.querySelector('h3').textContent;
+  reader.style.setProperty('--stock', getComputedStyle(study).getPropertyValue('--stock'));
+  pages.replaceChildren(content);
+  reader.showModal();
+  reader.scrollTop = 0;
+  updateReadingProgress();
+  if (reduceMotion.matches) return;
+
+  // Unfold the current card into the reader, even if the stack is mid-cycle.
+  const scale = rect.width / reader.clientWidth;
+  const motion = {duration:480, easing:'cubic-bezier(.2,.8,.2,1)'};
+  reader.animate([
+    {transform:'translate(' + rect.left + 'px,' + rect.top + 'px) scale(' + scale + ')',
+      clipPath:'inset(0 0 ' + Math.max(0,reader.clientHeight - rect.height / scale) + 'px 0 round 12px)'},
+    {transform:'none',clipPath:'inset(0 0 0 0 round 0px)'}
+  ],motion);
+  const cover = new Image();
+  cover.alt = '';
+  cover.src = front.src;
+  cover.className = 'opening-card';
+  reader.append(cover);
+  cover.animate([{opacity:1},{opacity:0}],motion).onfinish = () => cover.remove();
+}
+
+function updateReadingProgress() {
+  const range = reader.scrollHeight - reader.clientHeight;
+  reader.style.setProperty('--read', range > 0 ? Math.min(1, Math.max(0,reader.scrollTop / range)) : 0);
+}
+reader.addEventListener('scroll', updateReadingProgress);
+new ResizeObserver(updateReadingProgress).observe(pages);
+closeStudy.onclick = () => reader.close();
+reader.addEventListener('close', () => {
+  reader.querySelector('.opening-card')?.remove();
+  pages.replaceChildren();
+  opener.focus({preventScroll:true});
+});
+
 function mountCase(study) {
   const views = study.querySelector('.views');
   const [play, prev, next] = views.querySelectorAll('button');
@@ -695,7 +781,7 @@ function mountCase(study) {
     }, 3600);
   }
   function canPlay() {
-    return visible && !paused && !start && !document.hidden && !reduceMotion.matches;
+    return visible && !paused && !start && !reader.open && !document.hidden && !reduceMotion.matches;
   }
 
   function move(step, pull = 0) {
@@ -734,6 +820,7 @@ function mountCase(study) {
   playback();
   reduceMotion.addEventListener('change', playback);
   document.addEventListener('visibilitychange', schedule);
+  reader.addEventListener('close', schedule);
   new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= .4;
     schedule();
@@ -747,7 +834,7 @@ function mountCase(study) {
     move(step);
   };
 
-  // The link covers the whole study. Keep taps, vertical scrolling and the
+  // The button covers the whole study. Keep taps, vertical scrolling and the
   // playback buttons native while letting the front card follow a horizontal drag.
   const link = study.querySelector('.case-link');
   link.draggable = false;
@@ -780,7 +867,8 @@ function mountCase(study) {
   }
   link.onpointerup = link.onpointercancel = link.onlostpointercapture = releaseCard;
   link.addEventListener('click', event => {
-    if (dragged && event.detail) event.preventDefault();
+    if (dragged && event.detail) return;
+    openStudy(link, images[current]);
   });
 }
 document.querySelectorAll('.case').forEach(mountCase);

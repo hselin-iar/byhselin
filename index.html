@@ -13,8 +13,8 @@
   <link rel="preload" href="assets/work/preview/samanvay.webp" as="image" type="image/webp">
   <link rel="stylesheet" href="style.css?v=studio-5">
   <link rel="stylesheet" href="studio.css">
-  <link rel="stylesheet" href="work.css?v=gallery-23">
-  <script defer src="site.js?v=studio-4"></script>
+  <link rel="stylesheet" href="work.css?v=studies-1">
+  <script defer src="site.js?v=studies-1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#studies">Skip to case studies</a>
@@ -155,9 +155,9 @@
             <img data-depth="1" src="assets/work/gigsfield-canvas.webp" data-view="Workflow" loading="lazy" alt="A visual workflow linking a product shot to a video and an audio track" aria-hidden="true">
             <img data-depth="2" src="assets/work/gigsfield-outputs.webp" data-view="Gallery" loading="lazy" alt="A gallery of campaign stills on Gigsfield’s website" aria-hidden="true">
           </div>
-          <a class="case-link" href="https://frontend-gigsfield.vercel.app" target="_blank" rel="noopener noreferrer" aria-label="Visit Gigsfield’s live site">
-            Visit live site <span aria-hidden="true">↗</span>
-          </a>
+          <button type="button" class="case-link" data-study="gigs" aria-haspopup="dialog" aria-controls="case-reader" aria-label="View Gigsfield case study">
+            View case study <span aria-hidden="true">↗</span>
+          </button>
           <div class="views" role="group" aria-label="Gigsfield previews" hidden>
             <button class="case-play" aria-controls="gigs-preview" aria-label="Pause previews"></button>
             <button aria-controls="gigs-preview" aria-label="Previous Gigsfield preview">←</button>
@@ -176,9 +176,9 @@
             <img data-depth="1" src="assets/work/saga-art.webp" data-view="Art direction" loading="lazy" alt="Halftone photography, lotus illustration and textured type on turquoise" aria-hidden="true">
             <img data-depth="2" src="assets/work/saga-palette.webp" data-view="Palette" loading="lazy" alt="The festival colour palette alongside a hand-painted Indian truck" aria-hidden="true">
           </div>
-          <a class="case-link" href="https://www.behance.net/gallery/258517727/Startup-Saga-50-Indian-Maximalist-Brand-Identity/modules/1512111191" target="_blank" rel="noopener noreferrer" aria-label="View Startup Saga on Behance">
-            View on Behance <span aria-hidden="true">↗</span>
-          </a>
+          <button type="button" class="case-link" data-study="saga" aria-haspopup="dialog" aria-controls="case-reader" aria-label="View Startup Saga case study">
+            View case study <span aria-hidden="true">↗</span>
+          </button>
           <div class="views" role="group" aria-label="Startup Saga previews" hidden>
             <button class="case-play" aria-controls="saga-preview" aria-label="Pause previews"></button>
             <button aria-controls="saga-preview" aria-label="Previous Startup Saga preview">←</button>
@@ -375,6 +375,73 @@
       <a class="to-top" href="#top">Back to top <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22V2M3 11l9-9 9 9"/></svg></a>
     </div>
   </footer>
+
+  <dialog id="case-reader" aria-labelledby="reader-title">
+    <header class="reader-bar">
+      <img src="assets/figma/mark.svg" alt="">
+      <h2 id="reader-title"></h2>
+      <button type="button" class="reader-close" aria-label="Close case study" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button>
+    </header>
+    <div class="reader-pages"></div>
+  </dialog>
+
+  <template id="gigs-story">
+    <img data-file="gigs-opening" width="1800" height="1070" alt="Gigsfield’s homepage layers six creative briefs over a large wordmark">
+    <section>
+      <h3>Start with a brief</h3>
+      <p>How do you turn a photo of a perfume bottle into a film? We gave each image on the homepage a brief like this one. We wanted visitors to recognise a job they’d done before they had to learn how Gigsfield works.</p>
+    </section>
+    <img data-file="gigs-product" width="1800" height="2154" alt="A monochrome introduction, a row of supported AI models and an explanation of the canvas">
+    <section>
+      <h3>Follow the bottle</h3>
+      <p>We drew a path across the canvas that you can follow from left to right. A product photo meets a brief and a spreadsheet. The resulting still becomes a video, then a voiceover joins it. The lines do most of the explaining.</p>
+    </section>
+    <img data-file="gigs-workflow" width="1800" height="2236" alt="The workflow canvas connects product references, image generation, video and audio">
+    <section>
+      <h3>From tools to work</h3>
+      <p>Once the diagram had explained the process, we let the pictures take over. The yellow edge marks that change. It stays in view as a perfume still, a street poster and a beauty campaign pass through the same black frame.</p>
+    </section>
+    <img data-file="gigs-campaigns" width="1800" height="3078" alt="Campaign examples for fragrance, fashion, beauty and consumer products in a two-column gallery">
+    <section>
+      <h3>Finding a rhythm</h3>
+      <p>Our first grid gave every image the same space. That meant cropping a billboard like a portrait. We kept the original proportions and paired busy scenes with quieter ones, giving the eye a place to rest on the way down.</p>
+    </section>
+    <img data-file="gigs-gallery" width="1800" height="3232" alt="Staggered campaign images include product photography, outdoor ads, events and print">
+    <section>
+      <h3>The last questions</h3>
+      <p>By this point, someone considering Gigsfield might want to check a particular model, the cost of a run or who owns the output. We put those answers together at the foot of the page so they’re easy to find on a second visit.</p>
+    </section>
+    <img data-file="gigs-details" width="1800" height="3695" alt="Supported models, frequently asked questions, industry use cases and the Gigsfield footer">
+    <section>
+      <h3>What we learned</h3>
+      <p>The most useful test was to cover up the product copy and follow a single brief. Wherever we lost track of the original idea, we needed a clearer example. That exercise shaped the order of the whole page.</p>
+    </section>
+  </template>
+
+  <template id="saga-story">
+    <img data-file="saga-identity" width="2160" height="2150" alt="Startup Saga’s marigold-framed sign and an introduction to the entrepreneurship festival at AIT Pune">
+    <section>
+      <h3>A sign for the festival</h3>
+      <p>We pictured someone walking across the AIT Pune campus, catching sight of Startup Saga through a crowd. What would they see first? We borrowed the deep shadows and painted borders of roadside signs, then hung marigolds over the edge to make the cover feel like an entrance.</p>
+    </section>
+    <img data-file="saga-art" width="2160" height="1550" alt="Lotus stems, painted stripes and a cutout photograph on the turquoise art direction spread">
+    <section>
+      <h3>Room for the people</h3>
+      <p>The award photograph felt a little formal on its own. We cut away the background and set the two figures inside a red arch. Keeping the lotus stems low on the page gave the photograph a clear silhouette, even at a distance.</p>
+    </section>
+    <img data-file="saga-palette" width="2160" height="2964" alt="An elephant motif within the lettering, followed by a colour palette beside a hand-painted truck">
+    <section>
+      <h3>Inside the letters</h3>
+      <p>We drew the curve of an elephant’s trunk into the lettering. The hardest part was keeping that small turn legible among all the painted details. We kept returning to a single-colour version to see whether the shape could carry the name by itself.</p>
+    </section>
+    <img data-file="saga-signature" width="2160" height="865" alt="The single-colour Startup Saga wordmark on a yellow field">
+    <section>
+      <h3>What we learned</h3>
+      <p>The border could change colour, the flowers could move and the photographs could change completely. As long as the lettering kept its distinctive outline, the pages still belonged to the same festival. That gave us room to play with everything around it.</p>
+    </section>
+  </template>
 
   <dialog class="inquiry" aria-labelledby="inquiry-kind inquiry-title">
     <div class="inquiry-sheet">
