@@ -60,7 +60,7 @@
 .keyframes:before {content:"";width:100%;height:1px;background:#ccc}
 .keyframes span {
   position:absolute;display:grid;place-items:center;transform:translateX(-50%);
-  width:min(5%,28px);height:100%;cursor:pointer;
+  min-width:0;max-width:28px;height:100%;cursor:pointer;
 }
 .keyframes span:before {
   content:"";width:7px;height:7px;background:white;border:1.5px solid #818181;
@@ -78,7 +78,7 @@
   .exhibit {height:max(320px,min(75svh,160vw))}
   .work-ruler {--ruler-gap:5vw}
   .seconds span:not(:nth-child(10n + 1)) {font-size:0}
-  .keyframes span:before {width:5px;height:5px;box-shadow:0 0 0 2px white}
+  .keyframes span:before {width:4px;height:4px;border-width:1px;box-shadow:0 0 0 1px white}
 }
 @media(prefers-reduced-motion:reduce) {
   .work-ruler {padding-left:var(--ruler-gap)}

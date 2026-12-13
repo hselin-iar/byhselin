@@ -359,10 +359,10 @@ function mountPrints() {
   const wrap = n => (n % count + count) % count;
   const clamp = n => Math.min(1, Math.max(0, n));
   const smooth = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
-  const mix = (a, b, t) => a + (b - a) * t;
-  const interval = 3200;
-  const duration = count * interval;
-  let time = 0, lastPlay = null, scrubbing = false, slide = null;
+  const duration = count * 3200;
+  // The playhead and prints use the same fraction of one complete loop.
+  const distance = delta => delta - Math.round(delta);
+  let position = 0, lastPlay = null, scrubbing = false, slide = null;
   slider.setAttribute('aria-valuemax', count);
   for (let ms = 0; ms < duration; ms += 1000) {
     const tick = document.createElement('span');
@@ -372,16 +372,15 @@ function mountPrints() {
   }
   artwork.forEach(({description}, i) => {
     const key = document.createElement('span');
-    key.style.left = (i / count * 100) + '%';
-    key.dataset.time = i * interval;
+    key.dataset.index = i;
     key.title = description;
     keys.append(key);
   });
 
-  let width, height, mobile, active = -1, current = 0, request = 0;
+  let width, gap, length = 0, active = -1, request = 0;
   let visible = false, paused = false, keyboardFocus = false, drag = null, moved = false;
-  let dirty = true;
-  const prints = artwork.map(({id,src,description}, i) => {
+  let dirty = true, layoutDirty = true;
+  const prints = artwork.map(({src,description}, i) => {
     const button = document.createElement('button');
     button.hidden = true;
     button.tabIndex = -1;
@@ -391,7 +390,7 @@ function mountPrints() {
     image.alt = '';
     image.draggable = false;
     image.decoding = 'async';
-    const print = {button, image, aspect:1, fitPoster:id === 'asset-4'};
+    const print = {button, image, aspect:1};
     image.onerror = () => {
       // Don't stall playback if even the original is unavailable.
       image.onerror = schedule;
@@ -399,7 +398,7 @@ function mountPrints() {
     };
     image.onload = () => {
       print.aspect = image.naturalWidth / image.naturalHeight;
-      dirty = true;
+      layoutDirty = true;
       schedule();
     };
     button.append(image);
@@ -422,31 +421,39 @@ function mountPrints() {
     loadPrint(wrap(offset), offset === 0 ? 'high' : 'auto');
   }
 
-  function measure() {
-    width = stage.clientWidth;
-    height = stage.clientHeight;
-    mobile = width <= 760;
-    dirty = true;
-    schedule();
+  function centeredPrint() {
+    // Include half the gap on either side of each print.
+    return prints.findIndex(print =>
+      Math.abs(distance(print.center - position)) * length <= (print.width + gap) / 2 + .001);
   }
 
-  // Keep the timeline stationary while landscape prints show more of their width.
-  const mobileHeight = print => {
-    if (print.aspect > 1) return height * .75;
-    if (print.aspect < .5) return Math.min(height * .96, width * .465 / print.aspect);
-    return print.fitPoster ? Math.min(height * .96, width * .94 / print.aspect) : height * .96;
-  };
-  const mobileWidth = print => mobileHeight(print) * print.aspect;
-  const gap = () => width * (mobile ? .035 : .017);
-  function centerDistance(i) {
-    return (mobileWidth(prints[wrap(i)]) + mobileWidth(prints[wrap(i+1)]) + 2 * gap()) / 2;
-  }
-  function centeredPrint() {
-    if (!mobile) return wrap(Math.round(current));
-    // Switch focus when the gap between two unequal prints crosses the viewport centre.
-    const i = Math.floor(current);
-    const offset = (current - i) * centerDistance(i);
-    return wrap(offset > (mobileWidth(prints[wrap(i)]) + gap()) / 2 ? i + 1 : i);
+  function measure() {
+    // Keep the centre anchored when previews finish loading or the viewport changes.
+    const anchor = length ? prints[centeredPrint()] : null;
+    const offset = anchor ? distance(position - anchor.center) * length / anchor.width : 0;
+    width = stage.clientWidth;
+    const mobile = width <= 760;
+    const height = stage.clientHeight * (mobile ? .75 : .78);
+    gap = width * (mobile ? .035 : .017);
+    length = 0;
+    for (const print of prints) {
+      print.width = height * print.aspect;
+      print.button.style.width = print.width + 'px';
+      print.button.style.height = height + 'px';
+      print.center = length + print.width / 2;
+      length += print.width + gap;
+    }
+    // A panorama occupies more time than a poster at a constant pixel speed.
+    const origin = prints[0].center;
+    prints.forEach((print, i) => {
+      print.center = (print.center - origin) / length;
+      const key = keys.children[i];
+      key.style.left = print.center * 100 + '%';
+      key.style.width = (print.width + gap) / length * 100 + '%';
+    });
+    if (anchor) seek(anchor.center + offset * anchor.width / length);
+    layoutDirty = false;
+    dirty = true;
   }
 
   function draw() {
@@ -460,73 +467,24 @@ function mountPrints() {
       const {name, description} = artwork[index];
       slider.setAttribute('aria-valuetext', `${index + 1} of ${count}, ${name}, ${description}`);
     }
-    const spacing = gap();
-    const tiles = prints.map((print, i) => {
-      const slot = i - current - count * Math.round((i - current) / count);
-      if (mobile) return {print,slot,w:mobileWidth(print),h:mobileHeight(print)};
-      const emphasis = smooth(1 - Math.abs(slot));
-      const h = height * mix(.54, .87, emphasis);
-      const w = Math.min(width * mix(.235, .49, emphasis),h * print.aspect);
-      return {print, slot, w, h:mix(h, w / print.aspect, emphasis)};
-    }).sort((a,b)=>a.slot-b.slot);
-    // Interpolate the two centres as a pair, so unequal formats stay edge-to-edge.
-    const center = tiles.findIndex(tile => tile.slot >= 0);
-    let cursor = width/2 - tiles[center].w/2 +
-      tiles[center].slot * ((tiles[center-1].w + tiles[center].w)/2 + spacing);
-    for (let i=0;i<center;i++) cursor -= tiles[i].w + spacing;
-    for (const {print,w,h} of tiles) {
+    for (const print of prints) {
+      const x = width / 2 + distance(print.center - position) * length - print.width / 2;
+      const outside = x + print.width < -gap || x > width + gap;
       const button = print.button;
-      const outside = cursor + w < -spacing || cursor > width + spacing;
       if (button.hidden !== outside) button.hidden = outside;
       const tabIndex = print === prints[index] ? 0 : -1;
       if (button.tabIndex !== tabIndex) button.tabIndex = tabIndex;
-      if (!button.hidden) {
-        if (print.width !== w) {
-          button.style.width = w + 'px';
-          print.width = w;
-        }
-        if (print.height !== h) {
-          button.style.height = h + 'px';
-          print.height = h;
-        }
-        button.style.transform = 'translateX(' + cursor + 'px)';
-      }
-      cursor += w + spacing;
+      if (!outside) button.style.transform = 'translateX(' + x + 'px)';
     }
     if (followFocus) prints[index].button.focus({preventScroll:true});
   }
 
-  function moveHead(ms) {
-    time = ms;
-    head.style.transform = 'translateX(' + (time / duration * 100) + '%)';
-  }
-  // Each diamond is the instant the corresponding print reaches the centre.
-  function seek(ms) {
-    moveHead(ms);
-    const index = Math.floor(time / interval);
-    const phase = time / interval - index;
-    const travel = mobile ? (1 - Math.cos(Math.PI * phase)) / 2 : smooth((phase - .68) / .32);
-    const position = index + (reduceMotion.matches ? 0 : travel);
-    if (current !== position) dirty = true;
-    current = position;
-  }
-
-  // Measure motion in pixels so a wide panorama coasts at the same speed as a portrait.
-  function pan(start, dx) {
-    if (mobile) {
-      let i = Math.floor(start);
-      let offset = dx + (start - i) * centerDistance(i);
-      while (offset < 0) offset += centerDistance(--i);
-      while (offset >= centerDistance(i)) offset -= centerDistance(i++);
-      const fraction = offset / centerDistance(i);
-      current = i + fraction;
-      moveHead((wrap(i) + Math.acos(1 - 2 * fraction) / Math.PI) * interval);
-    } else {
-      current = start + dx / (width * .31);
-      moveHead(wrap(current) * interval);
-    }
+  function seek(fraction) {
+    position = fraction - Math.floor(fraction);
+    head.style.transform = 'translateX(' + position * 100 + '%)';
     dirty = true;
   }
+
   function schedule() {
     if (!request && visible && !viewer.open && !document.hidden) request = requestAnimationFrame(tick);
   }
@@ -536,20 +494,16 @@ function mountPrints() {
       lastPlay = null;
       return;
     }
+    if (layoutDirty) measure();
     const playing = !paused && !reduceMotion.matches && !drag && !scrubbing && !keyboardFocus
       && prints[centeredPrint()].image.complete;
     if (slide) {
       const progress = clamp((now - slide.start) / slide.duration);
-      if (slide.coast) {
-        pan(slide.from, slide.coast * (1 - (1 - progress) ** 3));
-      } else {
-        current = mix(slide.from, slide.to, slide.snap ? 1 - (1 - progress) ** 3 : smooth(progress));
-        if (slide.snap) moveHead(wrap(current) * interval);
-      }
-      dirty = true;
+      const eased = slide.index == null ? 1 - (1 - progress) ** 3 : smooth(progress);
+      seek(progress === 1 && slide.index != null ? prints[slide.index].center : slide.from + slide.delta * eased);
       if (progress === 1) slide = null;
     } else if (playing) {
-      seek((time + (now - (lastPlay ?? now))) % duration);
+      seek(position + (now - (lastPlay ?? now)) / duration);
     }
     lastPlay = playing && !slide ? now : null;
     if (dirty) {
@@ -558,30 +512,30 @@ function mountPrints() {
     }
     if (playing || slide) schedule();
   }
-  function goTo(index, snap = false) {
+  function goTo(index) {
     // Take the short route through the join between the last and first images.
-    const to = index - count * Math.round((index - current) / count);
-    const distance = Math.abs(to - current);
-    slide = null;
-    if (reduceMotion.matches || distance < .001) {
-      current = to;
-      dirty = true;
+    index = wrap(index);
+    const target = prints[index].center;
+    const delta = distance(target - position);
+    if (reduceMotion.matches || Math.abs(delta) < .0001) {
+      slide = null;
+      seek(target);
     } else {
-      slide = {from:current, to, snap, start:performance.now(), duration:Math.min(1200, 340 + 200 * distance)};
+      slide = {from:position, delta, index, start:performance.now(),
+        duration:Math.min(1200, 340 + 200 * count * Math.abs(delta))};
     }
-    if (!slide || !snap) moveHead(wrap(index) * interval);
     lastPlay = null;
     schedule();
   }
   function step(delta) {
-    goTo((slide?.to ?? centeredPrint()) + delta);
+    goTo((slide?.index ?? centeredPrint()) + delta);
   }
 
   function scrub(event) {
     slide = null;
     const rect = slider.getBoundingClientRect();
     const fraction = clamp((event.clientX - rect.left) / rect.width);
-    seek(Math.min(duration - 1, fraction * duration));
+    seek(Math.min(fraction, 1 - Number.EPSILON));
     schedule();
   }
   slider.onpointerdown = event => {
@@ -589,8 +543,8 @@ function mountPrints() {
     slider.setPointerCapture(event.pointerId);
     scrubbing = true;
     lastPlay = null;
-    if (event.target.dataset.time !== undefined) {
-      goTo(Number(event.target.dataset.time) / interval);
+    if (event.target.dataset.index !== undefined) {
+      goTo(Number(event.target.dataset.index));
     } else scrub(event);
   };
   slider.onpointermove = event => {
@@ -637,9 +591,9 @@ function mountPrints() {
   stage.addEventListener('pointerdown',event=>{
     if (!event.isPrimary || event.button !== 0) return;
     event.target.setPointerCapture(event.pointerId);
-    if (slide?.coast) slide = null;
+    slide = null;
     lastPlay = null;
-    drag = {x:event.clientX,start:current,id:event.pointerId,dx:0,time:event.timeStamp,speed:0};
+    drag = {x:event.clientX,start:position,id:event.pointerId,dx:0,time:event.timeStamp,speed:0};
     moved = false;
   });
   stage.addEventListener('pointermove',event=>{
@@ -648,32 +602,27 @@ function mountPrints() {
     if (!moved && Math.abs(dx)<6) return;
     const elapsed = Math.max(1,event.timeStamp - drag.time);
     const speed = (dx - drag.dx) / elapsed;
-    drag.speed = moved ? mix(drag.speed, speed, 1 - Math.exp(-elapsed / 32)) : speed;
+    drag.speed = moved ? speed + (drag.speed - speed) * Math.exp(-elapsed / 32) : speed;
     drag.dx = dx;
     drag.time = event.timeStamp;
     moved = true;
-    slide = null;
     stage.classList.add('dragging');
-    pan(drag.start, dx);
+    seek(drag.start + dx / length);
     schedule();
   });
   function release(event) {
     if (!drag || drag.id !== event.pointerId) return;
-    const {start, speed, time:sampleTime} = drag;
+    const {speed, time:sampleTime} = drag;
     const flick = event.type === 'pointerup' && event.timeStamp - sampleTime < 80 && !reduceMotion.matches;
     drag = null;
     lastPlay = null;
     stage.classList.remove('dragging');
-    if (moved && mobile && flick && Math.abs(speed) > .1) {
+    if (moved && flick && Math.abs(speed) > .1) {
       const velocity = Math.max(-3, Math.min(3, speed));
       const duration = 240 + 135 * Math.abs(velocity);
-      slide = {from:current, start:performance.now(), duration, coast:velocity * duration / 3};
+      slide = {from:position, start:performance.now(), duration, delta:velocity * duration / (3 * length)};
     }
-    if (moved && !mobile) {
-      const change = current - start;
-      const step = flick && Math.abs(speed) > .55 ? Math.sign(speed) : Math.abs(change) > .12 ? Math.sign(change) : 0;
-      goTo(Math.round(current) + (Math.round(start) === Math.round(current) ? step : 0), true);
-    } else schedule();
+    schedule();
   }
   stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = release;
   let lastWheel = 0;
@@ -684,7 +633,7 @@ function mountPrints() {
     if (now-lastWheel>180) step(Math.sign(event.deltaX || event.deltaY));
     lastWheel = now;
   },{passive:false});
-  new ResizeObserver(measure).observe(stage);
+  new ResizeObserver(() => { layoutDirty = true; schedule(); }).observe(stage);
   function resume() {
     lastPlay = null;
     schedule();
@@ -694,7 +643,6 @@ function mountPrints() {
   function preference() {
     play.hidden = reduceMotion.matches;
     slide = null;
-    seek(time);
     resume();
   }
   reduceMotion.addEventListener('change',preference);
