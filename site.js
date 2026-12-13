@@ -323,6 +323,161 @@ for (let i = 0; i < 10; i++) {
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+// Ease vertical wheel input at the native scroll position so sticky sections,
+// anchors and the scroll-driven film share the same coordinates.
+function mountSmoothScroll(services) {
+  const slowMs = 1300;
+  const serviceStepMs = 350;
+  const views = document.querySelectorAll(
+    '.studio, .exhibit, .case, .process ol, .samples, .invitation, .signoff'
+  );
+  let stops = [];
+  function measureStops() {
+    const vh = innerHeight;
+    const end = document.documentElement.scrollHeight - vh;
+    services.measure();
+    stops = Array.from(views, view => {
+      const box = view.getBoundingClientRect();
+      const top = box.top + scrollY;
+      const center = top + (box.height - vh) / 2;
+      if (view.matches('.studio')) {
+        // Frame the portrait, bio and booking link below the oversized heading.
+        const photo = view.querySelector('.photo').getBoundingClientRect();
+        if (box.height <= vh) return center;
+        const inset = Math.min(vh * .07, (vh - photo.height) / 2);
+        return photo.top + scrollY - inset;
+      }
+      if (view.matches('.process ol, .exhibit')) return top;
+      if (view.matches('.case') && box.height > vh) {
+        const cover = view.querySelector('.cover').getBoundingClientRect();
+        return Math.min(top + box.height - vh, cover.top + scrollY + (cover.height - vh) / 2);
+      }
+      if (view.matches('.samples')) return services.start;
+      if (view.matches('.signoff')) return end;
+      return center;
+    }).map(y => {
+      const down = Math.min(end, Math.round(y));
+      return {down, up:down === services.start ? services.end : down};
+    });
+  }
+  const layout = new ResizeObserver(measureStops);
+  views.forEach(view => layout.observe(view));
+  layout.observe(document.querySelector('main'));
+  window.addEventListener('resize', measureStops);
+
+  let lastStop = 0, direction = 1, releaseAt = scrollY === 0 ? performance.now() + slowMs : 0;
+  let frame = 0, target, position, lastTime;
+  let browsing = false, serviceDelta = 0, lastWheel = 0;
+  // A wheel notch nudges the view a few pixels. Limit continuous trackpad
+  // motion by elapsed time so high-frequency input doesn't skip the content.
+  function drift(delta, elapsed) {
+    const amount = Math.abs(delta);
+    return Math.sign(delta) * Math.min(amount, Math.max(1, amount * .025), 3, elapsed * .018);
+  }
+  function scrollDistance(delta, elapsed, now) {
+    // Keep intermediate previews in frame. Ease out of the first or last one.
+    if (browsing && !services.atEdge(Math.sign(delta))) return drift(delta, elapsed);
+    if (now >= releaseAt) return delta;
+    const duration = browsing ? serviceStepMs : slowMs;
+    const t = Math.max(0, 1 - (releaseAt - now) / duration);
+    // Start gently and reach full speed with a flat slope at both ends.
+    const speed = t ** 3 * (4 - 3 * t);
+    const minimum = drift(delta, elapsed);
+    return minimum + (delta - minimum) * speed;
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    releaseAt = 0;
+    serviceDelta = 0;
+    position = undefined;
+  }
+  function step(now) {
+    // Yield if the scrollbar, keyboard or a link moved the page independently.
+    if (Math.abs(scrollY - position) > 1 || document.querySelector('dialog[open]')) {
+      stop();
+      return;
+    }
+    const remaining = target - position;
+    const ease = 1 - Math.exp(-Math.max(1, now - lastTime) / 80);
+    lastTime = now;
+    const next = Math.abs(remaining) < .75 ? target : position + remaining * ease;
+    // Rearm only after leaving the view, so small corrections don't slow it twice.
+    if (Math.abs(position - lastStop) > innerHeight * .5) lastStop = -Infinity;
+    const crossing = remaining > 0
+      ? stops.find(({down}) => down > position && down <= next)?.down
+      : stops.findLast(({up}) => up < position && up >= next)?.up;
+    const enteringServices = crossing === services.start || crossing === services.end;
+    // Reversing back into Services should always restart the sequence.
+    const returning = enteringServices && direction !== Math.sign(remaining);
+    if (!browsing && crossing !== undefined && (returning || Math.abs(crossing - lastStop) > 2)) {
+      lastStop = position = crossing;
+      target = crossing + drift(target - crossing, 180);
+      direction = Math.sign(remaining);
+      if (enteringServices) browsing = services.traverse(direction, true) !== null;
+      releaseAt = performance.now() + (browsing ? serviceStepMs : slowMs);
+    } else {
+      position = next;
+    }
+    window.scrollTo({top:position, behavior:'instant'});
+    frame = position === target ? 0 : requestAnimationFrame(step);
+  }
+  window.addEventListener('wheel', event => {
+    if (reduceMotion.matches || event.defaultPrevented || !event.cancelable ||
+        event.ctrlKey || event.metaKey || event.shiftKey || !event.deltaY ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        document.querySelector('dialog[open]')) return;
+
+    event.preventDefault();
+    const now = performance.now();
+    const sign = Math.sign(event.deltaY);
+    const elapsed = Math.max(1, now - lastWheel);
+    lastWheel = now;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+    const delta = event.deltaY * unit;
+    if (!frame) {
+      if (Math.abs(scrollY - (position ?? lastStop)) > 1) releaseAt = 0;
+      // Carry subpixel movement between events even when scrollY is rounded.
+      if (position === undefined || Math.abs(position - scrollY) > .5) position = scrollY;
+      target = position;
+      lastTime = now;
+    }
+    if ((target - position) * delta < 0) target = position;
+    // A toolbar jump can land directly on a preview. During motion, let the
+    // crossing check select the first or last preview before browsing begins.
+    browsing = browsing ? services.inFrame(110) : !frame && services.inFrame(1);
+    if (sign !== direction) releaseAt = 0;
+    if (browsing && now >= releaseAt) {
+      // Advance the preview independently of the small amount of page travel.
+      if (elapsed > 180 || serviceDelta * delta < 0) serviceDelta = 0;
+      serviceDelta += delta;
+      if (Math.abs(serviceDelta) >= 24) {
+        serviceDelta = 0;
+        const rowY = services.traverse(sign);
+        if (rowY === null) {
+          browsing = false;
+          direction = sign;
+          lastStop = sign > 0 ? services.end : services.start;
+        } else {
+          // On short screens, keep the active row visible without snapping back.
+          target = sign > 0 ? Math.max(target, rowY) : Math.min(target, rowY);
+          lastStop = rowY;
+          direction = sign;
+          releaseAt = now + serviceStepMs;
+        }
+      }
+    }
+    const travel = scrollDistance(delta, elapsed, now);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    target = Math.max(0, Math.min(max, target + travel));
+    if (!frame) frame = requestAnimationFrame(step);
+  }, {passive:false});
+  for (const event of ['pointerdown', 'keydown', 'resize', 'blur']) {
+    window.addEventListener(event, stop);
+  }
+  reduceMotion.addEventListener('change', stop);
+}
+
 // Give the next section a head start, including slides and collapsed samples
 // that the browser's own lazy loading can otherwise skip until interaction.
 const lookAhead = {rootMargin: Math.max(3200, innerHeight * 5) + 'px 0px'};
@@ -888,6 +1043,22 @@ function mountSamples() {
   });
   select('.tool-strip').hidden = false;
   let current = buttons[0];
+  let start, end;
+
+  // Toolbar jumps and wheel traversal share the same frame, including on
+  // short screens where the list has to move to expose the active row.
+  function measure() {
+    const box = samples.getBoundingClientRect();
+    const heading = box.top - samples.closest('.services').getBoundingClientRect().top;
+    const room = Math.max(0, innerHeight - box.height);
+    const inset = room >= heading ? heading : Math.min(room / 2, innerHeight * .03);
+    start = Math.round(box.top + scrollY - inset);
+    end = start + Math.max(0, Math.round(box.height - innerHeight));
+  }
+
+  function rowPosition(index) {
+    return Math.round(start + (end - start) * index / (buttons.length - 1));
+  }
 
   function expand(button, open) {
     button.setAttribute('aria-expanded', open);
@@ -914,11 +1085,12 @@ function mountSamples() {
       samples.classList.add('switching');
       openOnly(button);
       button.focus({preventScroll:true});
-      const destination = stacked.matches || samples.offsetHeight > innerHeight ? button : samples;
-      destination.scrollIntoView({
-        block:stacked.matches ? 'start' : 'center',
-        behavior:reduceMotion.matches ? 'instant' : 'smooth'
-      });
+      const behavior = reduceMotion.matches ? 'instant' : 'smooth';
+      if (stacked.matches) button.scrollIntoView({block:'start', behavior});
+      else {
+        measure();
+        window.scrollTo({top:rowPosition(index), behavior});
+      }
       samples.classList.remove('switching');
     };
     tool.onkeydown = event => {
@@ -954,9 +1126,27 @@ function mountSamples() {
   });
   stacked.addEventListener('change', sync);
   sync();
-  return pairs;
+  // Scroll through the same selection as hover, clicks and keyboard navigation.
+  function traverse(direction, entering) {
+    if (stacked.matches) return null;
+    const index = entering
+      ? (direction > 0 ? 0 : buttons.length - 1)
+      : buttons.indexOf(current) + direction;
+    if (!buttons[index]) return null;
+    current = buttons[index];
+    sync();
+    return rowPosition(index);
+  }
+  return {
+    pairs, measure, traverse,
+    atEdge:direction => current === (direction > 0 ? buttons[buttons.length - 1] : buttons[0]),
+    get start() {return start},
+    get end() {return end},
+    inFrame:margin => !stacked.matches && scrollY >= start - margin && scrollY <= end + margin
+  };
 }
-const serviceTools = mountSamples();
+const services = mountSamples();
+mountSmoothScroll(services);
 
 // Throw a copy of each tool to its service, keeping the toolbar usable in transit.
 function mountToolMotion(pairs) {
@@ -1116,9 +1306,12 @@ function mountProcess() {
   const steps = [...document.querySelectorAll('.process li')].map(row => {
     const title = row.querySelector('h3');
     const copy = row.querySelector('p');
+    // Reuse the ten petals from Services in a different arrangement for each step.
+    const mark = rosette.cloneNode(true);
+    mark.className = 'step-mark';
     return () => {
       if (!phone.matches) {
-        row.replaceChildren(title, copy);
+        row.replaceChildren(mark, title, copy);
         return;
       }
       const details = document.createElement('details');
@@ -1201,20 +1394,56 @@ function mountTypeMotion() {
 }
 mountTypeMotion();
 
+function mountCursor(area, cursor) {
+  function move(event) {
+    if (event.pointerType !== 'mouse') return;
+    cursor.style.setProperty('--x', event.clientX + 'px');
+    cursor.style.setProperty('--y', event.clientY + 'px');
+    if (cursor.hidden) cursor.hidden = false;
+  }
+  function hide() {
+    cursor.hidden = true;
+  }
+  area.addEventListener('pointerenter', move);
+  area.addEventListener('pointermove', move);
+  area.addEventListener('pointerleave', hide);
+  area.addEventListener('pointercancel', hide);
+  window.addEventListener('blur', hide);
+}
+mountCursor(select('.screen'), select('.film-cursor'));
+mountCursor(select('.invitation'), select('.talk-cursor'));
+
 // Only one seek is in flight at a time.
 function mountQuoteFilm() {
   const film = select('.principle');
   const video = film.querySelector('video');
   let target = 0;
-  function seek() {
-    if (reduceMotion.matches || video.seeking || !Number.isFinite(video.duration)
-      || !video.seekable.length || !video.seekable.end(0)) return;
-    const time = Math.min(target, video.duration - 1/30);
-    if (Math.abs(video.currentTime - time) > 1/60) video.currentTime = time;
+  function containsTime(ranges, time) {
+    for (let i = 0; i < ranges.length; i++) {
+      if (ranges.start(i) <= time && time < ranges.end(i)) return true;
+    }
+    return false;
   }
-  video.addEventListener('loadedmetadata', seek);
-  video.addEventListener('canplay', seek);
-  video.addEventListener('seeked', seek);
+  function seek() {
+    if (reduceMotion.matches) return;
+    const time = Math.min(target, video.duration - 1/30);
+    // A seekable range may include bytes that haven't arrived yet. Keep normal
+    // buffered seeks visible, but clear stale frames across gaps in the download.
+    const buffered = video.buffered;
+    const available = !video.error && containsTime(buffered, time);
+    if (!available) video.classList.remove('frame-ready');
+    if (video.error || !containsTime(video.seekable, time)) return;
+    // Allow a return to loaded footage to interrupt a stalled network seek.
+    if (video.seeking && (!available || containsTime(buffered, video.currentTime))) return;
+    if (Math.abs(video.currentTime - time) > 1/60) {
+      video.currentTime = time;
+    } else if (available && video.readyState >= video.HAVE_CURRENT_DATA) {
+      video.classList.add('frame-ready');
+    }
+  }
+  for (const event of ['loadedmetadata', 'loadeddata', 'progress', 'canplay', 'seeked', 'emptied', 'error']) {
+    video.addEventListener(event, seek);
+  }
 
   // Stream the first frames while the rest of the shot is downloading.
   const preload = new IntersectionObserver(([entry]) => {
@@ -1235,7 +1464,7 @@ function mountQuoteFilm() {
       video.src = URL.createObjectURL(await response.blob());
       video.load();
     } catch {
-      // Keep the full-resolution poster under the quotes if loading fails.
+      // Unavailable frames stay black while the quotes continue scrolling.
     }
   }, {once:true});
   function sync() {
@@ -1256,7 +1485,7 @@ function mountQuoteFilm() {
 }
 
 function mountScrollMotion() {
-  const updateTools = mountToolMotion(serviceTools);
+  const updateTools = mountToolMotion(services.pairs);
   const updateFilm = mountQuoteFilm();
   // Keep one accessible heading while each glyph travels from the rosette.
   const title = select('#services-title');
@@ -1304,8 +1533,9 @@ function mountScrollMotion() {
   // Reveal the title behind the film as it enters, before the pinned zoom.
   track('.principle', '--approach', (box, vh) => clamp(1 - box.top / (vh * .72)));
   // Finish fading before the video is released from its sticky position.
-  track('.principle', '--progress', (box, vh, el) =>
-    clamp(-box.top / Math.max(1,box.height - el.firstElementChild.offsetHeight)), updateFilm);
+  const cinema = select('.cinema');
+  track('.principle', '--progress', box =>
+    clamp(-box.top / Math.max(1,box.height - cinema.offsetHeight)), updateFilm);
   track('.about', '--unfold', (box, vh) => clamp((vh - box.bottom) / (vh * .48)));
   track('.cover', '--stack', (box, vh) =>
     clamp((box.top - vh + box.height * .4) / (box.height * .7)));
@@ -1313,8 +1543,6 @@ function mountScrollMotion() {
   // Reverse along the same path on upward scroll. Finish before the reading area.
   track('#about-title, .process h2, #services-title', '--remaining',
     (box, vh) => 1 - clamp((vh - box.top) / Math.min(vh * .48, box.height + vh * .21)));
-  track('.process li', '--roll', (box, vh) =>
-    Math.pow(1 - clamp((vh - box.top) / Math.min(vh * .21, box.height)), 2));
 
   let frame, previousY = window.scrollY;
   function update() {

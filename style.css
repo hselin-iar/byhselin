@@ -97,7 +97,7 @@ h1 {font-size:inherit;font-weight:400}
   /* The pill centres follow the monitor silhouette on the 1440-wide frame. */
   .shortcuts {position:absolute;inset:0;pointer-events:none}
   .shortcuts a,.clients-link {position:absolute}
-  .shortcuts a {pointer-events:auto;display:grid;place-items:center;background:var(--grey);border-radius:24em;padding:4em 12em;translate:-50% -50%;rotate:var(--angle);transition:background .25s,rotate .28s ease-out;color:var(--black)}
+  .shortcuts a {pointer-events:auto;display:grid;place-items:center;background:var(--grey);border-radius:24em;padding:4em 12em;translate:-50% -50%;rotate:var(--angle);transition:background .25s,rotate .28s ease-out,scale .28s ease-out;color:var(--black)}
   .shortcuts a::after {content:"";position:absolute;inset:-8em -4em;border-radius:inherit}
   .shortcuts span {font:16em/1.3125 var(--font-body);white-space:nowrap}
   .shortcuts a:nth-child(1) {left:1177em;top:336em;--angle:49deg;--deal-x:71em;--deal-y:81em}
@@ -140,7 +140,7 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 }
 .cinema::before,.cinema::after {
   content:"";position:absolute;inset:0 0 auto;height:calc((100% - var(--height)) / 2);
-  opacity:calc(1 - var(--open,0));
+  opacity:calc(1 - var(--open,0));pointer-events:none;
   box-sizing:border-box;border-bottom:1px solid #bdbdbd70;
   background:
     var(--line) 23% 0/1px 100%,var(--line) 0 56%/23% 1px,
@@ -149,9 +149,17 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 }
 .cinema::after {inset:auto 0 0;rotate:180deg}
 .film-title {display:none}
+.film-cursor {
+  position:fixed;top:0;left:0;z-index:1;pointer-events:none;user-select:none;
+  padding:6px 9px;border-radius:6px;background:#303030;color:white;
+  font:400 12px/1.2 var(--font-body);white-space:nowrap;
+  translate:clamp(6px,var(--x) - 50%,100vw - 100% - 6px)
+            clamp(6px,var(--y) - 50%,100dvh - 100% - 6px);
+}
+.principle:has(.film-cursor:not([hidden])) .screen {cursor:none}
 .screen {
   position:relative;width:var(--frame);height:var(--height);
-  display:grid;place-items:center;isolation:isolate;overflow:hidden;
+  display:grid;place-items:center;isolation:isolate;overflow:hidden;background:black;
 }
 .screen video {
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% center;
@@ -163,15 +171,13 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 }
 .saying p {font:700 min(4.7vw,7.5lvh)/1.13 var(--font-display);letter-spacing:-.024em;word-spacing:-.07em}
 .saying p > span {display:block}
-@media (width > 760px) {
-  .saying .mobile-only {display:none}
-}
 .saying em {display:inline-block;font-style:normal;transform:skewX(-10deg)}
 @media (max-aspect-ratio:1/1) {
   .cinema {--frame:100vw;--height:86vw;padding-block:14vw}
   .saying p {font-size:7.8vw}
 }
 @media (prefers-reduced-motion:no-preference) {
+  .scrub .screen video:not(.frame-ready) {opacity:0}
   /* The last 60vh overlap the studio so the picture stays fixed until fully dark. */
   .principle.scrub {height:400lvh;margin-bottom:-60lvh}
   .principle.scrub + .about {--studio-top:transparent}
@@ -405,13 +411,36 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 /* Fit the longer phrase to the same edges without reducing its cap height. */
 .process h2 {width:max-content;transform-origin:left;transform:scaleX(.8872)}
 .process ol {list-style:none;padding:0;counter-reset:steps}
-.process li {display:grid;grid-template-columns:14vw 42vw 1fr;align-items:baseline;counter-increment:steps;padding:2.7vw 4vw 2.7vw 3vw;border-top:1px solid}
-.process li:before {content:counter(steps,decimal-leading-zero);font:clamp(15px,1.7vw,32px) var(--font-body)}
+.process li {display:grid;grid-template-columns:14vw 42vw 1fr;align-items:center;counter-increment:steps;padding:2.7vw 4vw 2.7vw 3vw;border-top:1px solid}
+.process li:before {
+  grid-area:1/1;content:counter(steps,decimal-leading-zero);
+  font:450 clamp(13px,1.25vw,28px)/1 var(--font-body);font-variant-numeric:tabular-nums;
+}
+/* The parallel folds fan out into the rosette that opens Services. */
+.step-mark {grid-area:1/1;position:relative;margin-left:4.25vw;width:5vw;aspect-ratio:1}
+.step-mark i {
+  --offset:calc(var(--petal) - 4.5);
+  position:absolute;inset:0 46.15%;border-radius:50%;background:currentColor;
+  transform:translateX(calc(var(--offset) * var(--spacing,0%))) rotate(calc(var(--offset) * var(--angle,0deg)));
+}
+.process li:nth-child(1) .step-mark {--spacing:130%}
+.process li:nth-child(2) .step-mark {--spacing:75%;--angle:7deg}
+.process li:nth-child(3) .step-mark {--angle:10deg}
+.process li:nth-child(4) .step-mark {--angle:14deg;rotate:90deg}
+.process li:nth-child(5) .step-mark {--angle:18deg}
 .process h3 {margin:0;font-size:4.2vw}
 h3 {font:500 4.4vw/.95 var(--font-body);letter-spacing:-.038em;margin-bottom:.3em}
 main {background:var(--paper);overflow:clip}
 #contact,.signoff {font:clamp(15px,1.25vw,30px)/1.25 var(--font-body)}
 #contact {background:white;color:var(--black)}
+.talk-cursor {
+  position:fixed;top:-2px;left:-2px;z-index:3;pointer-events:none;
+  width:50px;color:var(--yellow);
+  translate:var(--x) var(--y);transition:translate 145ms ease-out;
+}
+.talk-cursor svg {display:block}
+.talk-cursor:not([hidden]) + .invitation,
+.talk-cursor:not([hidden]) + .invitation .call {cursor:none}
 .invitation {
   position:relative;isolation:isolate;display:flex;align-items:center;margin-inline:4vw;padding:5vw 4vw;overflow:hidden;
   background:var(--black);color:var(--paper);border-radius:var(--curve);
@@ -557,19 +586,26 @@ html:has(dialog[open]) {overflow:hidden}
 }
 .lightbox button {
   position:fixed;display:grid;place-items:center;width:48px;height:48px;
-  background:white;border:1px solid var(--black);border-radius:50%;font:26px/1 var(--font-body);
+  background:#242424;color:var(--paper);border-radius:13px;
+  transition:background .18s,color .18s;
 }
-.lightbox #close {right:2vw;top:3dvh;background:var(--yellow);font-size:32px}
+.lightbox button svg {width:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+.lightbox #close {right:2vw;top:3dvh}
 .lightbox :is(#prev,#next) {top:calc(50% - 24px)}
 .lightbox #prev {left:2vw}
 .lightbox #next {right:2vw}
-.lightbox button:is(:hover,:focus-visible) {background:var(--black);color:white}
+@media (hover:hover) {
+  .lightbox button:hover {background:var(--yellow);color:var(--black)}
+}
+.lightbox button:is(:active,:focus-visible) {background:var(--yellow);color:var(--black)}
+.lightbox button:focus-visible {outline:2px solid var(--black);outline-offset:2px;z-index:1}
 @media (max-width:760px) and (orientation:portrait) {
   .lightbox .art {max-width:92vw;max-height:calc(100dvh - 160px)}
-  .lightbox #close {right:4vw;top:16px}
-  .lightbox :is(#prev,#next) {top:auto;bottom:16px}
-  .lightbox #prev {left:calc(50% - 56px)}
-  .lightbox #next {right:calc(50% - 56px)}
+  .lightbox #close {right:4vw;top:max(16px,env(safe-area-inset-top))}
+  .lightbox :is(#prev,#next) {width:60px;top:auto;bottom:max(16px,env(safe-area-inset-bottom))}
+  .lightbox #prev {right:50%;left:auto;border-radius:13px 0 0 13px}
+  .lightbox #next {left:50%;right:auto;border-radius:0 13px 13px 0}
+  .lightbox #next::before {content:"";position:absolute;left:0;width:1px;height:20px;background:#ffffff45}
 }
 @media (min-width:761px) and (max-width:1100px) {
   .consult {right:28em;top:16em;font-size:1.52em}
@@ -694,15 +730,32 @@ html:has(dialog[open]) {overflow:hidden}
   .pitch {width:100%}
   .pitch p {font-size:4.4vw}
   .call {width:100%;justify-content:space-between;font-size:4.55vw;gap:4vw;min-height:44px}
-  .signoff {padding:0 4vw 4vw;grid-template-columns:1fr auto;background-size:128% auto}
   .inbox {padding:9vw 5vw 5vw;justify-content:space-between}
   .email {font-size:6.3vw}
-  .local-time {gap:.9em;padding:0 5vw 9vw}
-  .imprint {margin:16vw -1.5vw 13vw}
-  .links {grid-area:2/1/3/-1;justify-content:space-between;padding-bottom:3vw;border-bottom:1px solid #ffffff26;margin-bottom:3vw}
-  .copyright,.local-time {font-size:clamp(12px,3.3vw,18px)}
-  .to-top {justify-content:center;width:44px;margin-right:-2.4vw;font-size:0}
-  .to-top svg {width:clamp(18px,5vw,28px)}
+  .local-time {gap:.9em;padding:0 5vw 14vw;font-size:clamp(12px,3.3vw,18px)}
+
+  .signoff {
+    /* Keep the first row as tall as the orbital artwork, including on short screens. */
+    --sky-width:clamp(140vw,100svh,210vw);
+    background-size:var(--sky-width) auto;
+    grid-template-columns:1fr auto;grid-template-rows:calc(var(--sky-width) * 650 / 1440) auto auto;
+    padding:0 6vw max(6vw,env(safe-area-inset-bottom));
+  }
+  .imprint {margin:3vw -3.5vw 0}
+  .links {
+    grid-area:2/1/3/-1;flex-direction:column;align-items:stretch;gap:0;
+    border-top:1px solid #ffffff30;margin-bottom:6vw;
+    font-size:clamp(22px,6.5vw,34px);letter-spacing:-.03em;
+  }
+  .links a {min-height:2.65em;justify-content:space-between;border-bottom:1px solid #ffffff30}
+  .links a:not([data-inquiry])::after {content:"→" / ""}
+  .links span {font-size:1.1em}
+  .copyright {font-size:clamp(14px,3.8vw,19px)}
+  .to-top {
+    justify-content:center;width:clamp(44px,12vw,62px);aspect-ratio:1;
+    border:1px solid #ffffff60;border-radius:50%;font-size:0;
+  }
+  .to-top svg {width:clamp(21px,5.5vw,28px)}
 
 }
 /* Solid edges, like the type window and folded paper in the landing frame. */
@@ -766,19 +819,11 @@ html:has(dialog[open]) {overflow:hidden}
   .shortcuts a:first-child {animation-delay:.07s}
   .shortcuts a:last-child {animation-delay:.25s}
   .shortcuts:focus-within a {animation:none}
-  .shortcuts a:is(:hover,:focus-visible) {rotate:calc(var(--angle) * .8)}
-  /* Each numbered disc rolls left, uncovering its own line of type. */
-  .process li {position:relative;overflow:clip;--stop:8vw;--distance:calc((100vw - var(--stop)) * var(--roll,0))}
-  .process li:before {
-    position:relative;z-index:1;align-self:center;display:grid;place-items:center;
-    width:clamp(31px,5vw,94px);aspect-ratio:1;border-radius:50%;background:var(--yellow);
-    transform:translateX(var(--distance)) perspective(16vw) rotateY(calc(-65deg * var(--roll,0))) rotate(calc(480deg * var(--roll,0)));
-  }
-  .process li:after {
-    content:"";position:absolute;inset:0 calc(100% - var(--stop)) 0 -100%;background:white;
-    transform:translateX(var(--distance));
-  }
-
+  .shortcuts a:is(:hover,:focus-visible) {--lift-angle:calc(var(--angle) * .75);rotate:calc(var(--angle) - var(--lift-angle));scale:1.1}
+  /* Keep the original angled hit area under the pointer as the link straightens. */
+  .shortcuts a::after {rotate:var(--lift-angle,0deg);transition:rotate .28s ease-out}
+  .process li:has(h3.reading) .step-mark i {animation:fan-out .75s var(--snap) backwards}
+  @keyframes fan-out {from {transform:none}}
   .process h3.reading {--side:22%;animation:lock-type .68s .04s var(--snap) backwards}
   .process p.reading {animation:set-copy .6s .08s var(--snap) backwards}
 }
