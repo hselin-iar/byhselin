@@ -148,6 +148,7 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   background-repeat:no-repeat;
 }
 .cinema::after {inset:auto 0 0;rotate:180deg}
+.film-title {display:none}
 .screen {
   position:relative;width:var(--frame);height:var(--height);
   display:grid;place-items:center;isolation:isolate;overflow:hidden;
@@ -205,7 +206,39 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   }
   .scrub .saying p+p {--center:.68;--show:var(--last)}
   @media (max-aspect-ratio:1/1) {
-    .scrub .cinema {--start:92vw}
+    .scrub .cinema {
+      --start:92vw;
+      --matte:calc((100lvh - var(--start) * .5625) / 2);
+      --line:linear-gradient(#ffffff38 0 0);
+    }
+    /* Keep the grid and type on a fixed plane behind the expanding image. */
+    .scrub .cinema::before,.scrub .cinema::after {
+      height:var(--matte);
+      background:
+        var(--line) 23% 0/1px 24%,var(--line) 0 24%/100% 1px,
+        var(--line) 74% 0/1px 24%;
+      background-repeat:no-repeat;
+    }
+    .scrub .screen {z-index:1}
+    .scrub .film-title {
+      position:absolute;inset:0;margin:auto;width:var(--start);pointer-events:none;
+      display:flex;flex-direction:column;justify-content:space-between;
+      font:700 min(20.5vw,10.5lvh)/1 var(--font-display);
+      letter-spacing:-.025em;color:#c4c4c4;
+      opacity:calc(1 - var(--open));
+    }
+    .film-title span {
+      --remaining:calc(1 - var(--approach,1));
+      height:var(--matte);display:grid;place-items:center;
+      padding-top:calc(var(--matte) * .28);
+      transform:scaleY(var(--mirror,1)) translateY(calc(
+        (36% + .65em) * var(--remaining) * var(--remaining) - 22% * var(--open)
+      ));
+    }
+    .film-title span+span {
+      --mirror:-1;
+      mask-image:linear-gradient(transparent 40%,#0009 80%);
+    }
     .scrub .saying p {font-size:13.65vw}
     .scrub .saying em {display:block}
   }

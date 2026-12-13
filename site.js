@@ -1224,6 +1224,8 @@ function mountScrollMotion() {
   const clamp = n => Math.max(0, Math.min(1, n));
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
   track('.hero', '--exit', box => clamp(-box.top / box.height));
+  // Reveal the title behind the film as it enters, before the pinned zoom.
+  track('.principle', '--approach', (box, vh) => clamp(1 - box.top / (vh * .72)));
   // Finish fading before the video is released from its sticky position.
   track('.principle', '--progress', (box, vh, el) =>
     clamp(-box.top / Math.max(1,box.height - el.firstElementChild.offsetHeight)), updateFilm);
