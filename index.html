@@ -11,7 +11,7 @@
   <link rel="preload" href="assets/fonts/cinea-demo.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figma/monitor.webp" as="image">
   <link rel="preload" href="assets/work/preview/samanvay.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="style.css?v=studio-6">
+  <link rel="stylesheet" href="style.css?v=studio-7">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="work.css?v=studies-2">
   <script defer src="site.js?v=studio-6"></script>
@@ -327,24 +327,22 @@
         </div>
       </div>
     </section>
-  </main>
 
-  <footer id="contact" aria-labelledby="contact-title">
-    <div class="invitation">
-      <canvas class="sculpture" aria-hidden="true"></canvas>
-      <button class="motion-control" aria-label="Pause sculpture" hidden>
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
-          <path class="pause" d="M4 2h4v16H4zM12 2h4v16h-4z"/>
-          <path class="play" d="M4 2v16l14-8z"/>
-        </svg>
-      </button>
-      <div class="pitch">
-        <p>Have a project in mind?</p>
-        <h2 id="contact-title"><span>let’s</span><br><span>talk</span></h2>
-        <a class="call" data-inquiry="consultation" aria-haspopup="dialog" href="#contact">Request a free consultation <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></svg></a>
+    <section id="contact" aria-labelledby="contact-title">
+      <div class="invitation">
+        <canvas class="sculpture" aria-hidden="true"></canvas>
+        <button class="motion-control" aria-label="Pause sculpture" hidden>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+            <path class="pause" d="M4 2h4v16H4zM12 2h4v16h-4z"/>
+            <path class="play" d="M4 2v16l14-8z"/>
+          </svg>
+        </button>
+        <div class="pitch">
+          <p>Have a project in mind?</p>
+          <h2 id="contact-title"><span>let’s</span><br><span>talk</span></h2>
+          <a class="call" data-inquiry="consultation" aria-haspopup="dialog" href="#contact">Request a free consultation <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></svg></a>
+        </div>
       </div>
-    </div>
-    <div class="signoff">
       <div class="inbox">
         <a class="email" href="mailto:design.nileshrai@gmail.com">design.nileshrai@gmail.com</a>
         <button type="button" class="copy" aria-label="Copy email">
@@ -352,25 +350,32 @@
           <span role="status"></span>
         </button>
       </div>
-      <span class="local-time">Pune, India <time></time></span>
-      <div class="imprint" role="img" aria-label="Byhselin">
-        <img loading="lazy" decoding="async" src="assets/wordmark/b.webp" width="529" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/y.webp" width="566" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/h.webp" width="565" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/s.webp" width="468" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/e.webp" width="579" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/l.webp" width="176" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/i.webp" width="206" height="990" alt="">
-        <img loading="lazy" decoding="async" src="assets/wordmark/n.webp" width="568" height="990" alt="">
+      <div class="local-time">
+        <span>Pune, India</span>
+        <img src="assets/figma/mark.svg" alt="">
+        <time></time>
       </div>
-      <span class="copyright">© Byhselin <span class="year"></span></span>
-      <nav class="links" aria-label="Footer">
-        <a href="#studies">Case studies</a>
-        <a href="#services">Services</a>
-        <a data-inquiry="application" aria-haspopup="dialog" href="#contact">Apply for a role <span aria-hidden="true">↗</span></a>
-      </nav>
-      <a class="to-top" href="#top">Back to top <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22V2M3 11l9-9 9 9"/></svg></a>
+    </section>
+  </main>
+
+  <footer class="signoff">
+    <div class="imprint" role="img" aria-label="Byhselin">
+      <img loading="lazy" decoding="async" src="assets/wordmark/b.webp" width="529" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/y.webp" width="566" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/h.webp" width="565" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/s.webp" width="468" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/e.webp" width="579" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/l.webp" width="176" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/i.webp" width="206" height="990" alt="">
+      <img loading="lazy" decoding="async" src="assets/wordmark/n.webp" width="568" height="990" alt="">
     </div>
+    <span class="copyright">© Byhselin <span class="year"></span></span>
+    <nav class="links" aria-label="Footer">
+      <a href="#studies">Case studies</a>
+      <a href="#services">Services</a>
+      <a data-inquiry="application" aria-haspopup="dialog" href="#contact">Apply for a role <span aria-hidden="true">↗</span></a>
+    </nav>
+    <a class="to-top" href="#top">Back to top <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22V2M3 11l9-9 9 9"/></svg></a>
   </footer>
 
   <dialog id="case-reader" aria-labelledby="reader-title">

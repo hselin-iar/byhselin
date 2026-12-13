@@ -341,11 +341,12 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 .process h3 {margin:0;font-size:4.2vw}
 h3 {font:500 4.4vw/.95 var(--font-body);letter-spacing:-.038em;margin-bottom:.3em}
 main {background:var(--paper);overflow:clip}
-#contact {
-  background:var(--black);color:var(--paper);border-radius:var(--curve) var(--curve) 0 0;
-  overflow:clip;font:clamp(15px,1.25vw,30px)/1.25 var(--font-body);
+#contact,.signoff {font:clamp(15px,1.25vw,30px)/1.25 var(--font-body)}
+#contact {background:white;color:var(--black)}
+.invitation {
+  position:relative;isolation:isolate;display:flex;align-items:center;padding:5vw 4vw;overflow:hidden;
+  background:var(--black);color:var(--paper);border-radius:var(--curve);
 }
-.invitation {position:relative;isolation:isolate;display:flex;align-items:center;padding:5vw 4vw;overflow:hidden}
 .sculpture {position:absolute;right:-6vw;top:50%;translate:0 -50%;width:67vw;aspect-ratio:1;z-index:-1;pointer-events:none}
 .motion-control {
   position:absolute;bottom:2.4vw;right:4vw;width:clamp(44px,3.5vw,76px);aspect-ratio:1;
@@ -366,21 +367,31 @@ main {background:var(--paper);overflow:clip}
 
 .signoff {
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
-  padding:2.6vw 3.5vw 1.6vw;border-top:1px solid #ffffff24;
+  padding:1vw 3.5vw 1.6vw;border-radius:var(--curve) var(--curve) 0 0;overflow:clip;color:var(--paper);
   background:radial-gradient(ellipse 74% 57% at 55% 49%,#29195570,transparent 86%),
              linear-gradient(#121115,#0c0b0f);
 }
-.inbox,.links,.to-top,.links a,.local-time {display:flex;align-items:center}
-.inbox {grid-area:1/1/2/3;justify-self:start;gap:.6vw}
-.email {font-size:clamp(20px,2.15vw,56px);letter-spacing:-.035em;line-height:1.2}
-.local-time {grid-area:1/3;justify-self:end;gap:1.05em;color:#ccc}
-.local-time time {color:var(--yellow);font-variant-numeric:tabular-nums}
-.copy {position:relative;display:grid;place-items:center;width:max(44px,3.8vw);aspect-ratio:1;border-radius:50%}
-.copy svg {width:max(19px,1.45vw);stroke-width:1.7}
-.copy:is(:hover,:focus-visible) {color:var(--yellow)}
+.inbox,.links,.to-top,.links a {display:flex;align-items:center}
+.inbox {justify-content:center;gap:2vw;padding:4vw 4vw 2.5vw}
+.email {display:flex;align-items:center;min-height:44px;font-size:5.6vw;letter-spacing:-.045em;line-height:1.2;transition:color .2s}
+.email:hover {color:#5810d6}
+.local-time {
+  display:grid;grid-template-columns:5em 1fr auto 1fr 5em;align-items:center;
+  gap:1.2em;padding:0 4vw 4vw;letter-spacing:-.02em;
+}
+.local-time:before,.local-time:after {content:"";height:1px;background:#0003}
+.local-time span {grid-column:1;grid-row:1}
+.local-time img {height:2em;width:auto}
+.local-time time {grid-column:5;grid-row:1;text-align:right;font-variant-numeric:tabular-nums}
+.copy {
+  position:relative;display:grid;place-items:center;width:max(44px,4.6vw);aspect-ratio:1;
+  border-radius:50%;background:#f1f1f1;transition:background .2s;
+}
+.copy svg {width:max(19px,2vw);stroke-width:1.7}
+.copy:is(:hover,:focus-visible) {background:var(--yellow)}
 .copy span,.copy:after {
   position:absolute;bottom:105%;right:0;white-space:nowrap;font-size:max(13px,.82em);
-  background:var(--paper);color:var(--black);padding:.46em .75em;border-radius:.32em;pointer-events:none;
+  background:var(--black);color:white;padding:.46em .75em;border-radius:.32em;pointer-events:none;
 }
 .copy span:empty {display:none}
 .copy:focus-visible:has(span:empty):after {content:attr(aria-label)}
@@ -389,11 +400,11 @@ main {background:var(--paper);overflow:clip}
 }
 .links {gap:3vw}
 .links a,.to-top {gap:.35em;min-height:44px}
-.copyright {font-size:.92em;color:#bfbec5}
+.copyright {justify-self:start;font-size:.92em;color:#bfbec5}
 .to-top {justify-self:end}
 .signoff a {transition:color .2s}
 .signoff a:hover {color:var(--yellow)}
-.signoff a:focus-visible,.copy:focus-visible {outline-color:var(--yellow)}
+.signoff a:focus-visible {outline-color:var(--yellow)}
 /* Eight adjacent slices of a single rendering of the studio's SVG lettering. */
 .imprint {
   grid-column:1/-1;display:flex;aspect-ratio:3657/990;margin:3.6vw -1vw 3.1vw;
@@ -630,21 +641,20 @@ html:has(dialog[open]) {overflow:hidden}
   }
   .process details[open] summary:after {background-size:100% 2px,0 0}
   .process p {padding:0 4vw 6vw}
-  #contact {font-size:clamp(13px,3.65vw,22px)}
+  #contact,.signoff {font-size:clamp(13px,3.65vw,22px)}
   .invitation {padding:10vw 5vw 9vw}
   .sculpture {width:71vw;right:-18vw;top:40%}
   #contact-title {font-size:22vw;margin:.22em 0 .42em -.03em}
   .pitch p {font-size:4.7vw}
   .motion-control {bottom:auto;top:5vw;right:5vw}
   .call {font-size:4.55vw;gap:4vw;min-height:44px}
-  .signoff {padding:5vw 4vw 3vw;grid-template-columns:auto 1fr auto}
-  .inbox {grid-column:1/-1;justify-self:stretch;justify-content:space-between}
-  .email {font-size:5.85vw}
-  .copy {margin-right:-2vw}
+  .signoff {padding:2vw 4vw 3vw;grid-template-columns:1fr auto}
+  .inbox {padding:9vw 5vw 5vw;justify-content:space-between}
+  .email {font-size:6.3vw}
+  .local-time {gap:.9em;padding:0 5vw 9vw}
   .imprint {margin:8vw -1.5vw}
-  .links {grid-area:3/1/4/-1;justify-content:space-between;padding-bottom:3vw;border-bottom:1px solid #ffffff26;margin-bottom:3vw}
+  .links {grid-area:2/1/3/-1;justify-content:space-between;padding-bottom:3vw;border-bottom:1px solid #ffffff26;margin-bottom:3vw}
   .copyright,.local-time {font-size:clamp(12px,3.3vw,18px)}
-  .local-time {grid-area:4/2;justify-self:center;gap:.55em}
   .to-top {justify-content:center;width:44px;margin-right:-2.4vw;font-size:0}
   .to-top svg {width:clamp(18px,5vw,28px)}
 
