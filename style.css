@@ -583,7 +583,7 @@ html:has(dialog[open]) {overflow:hidden}
   }
   .bio em {font-weight:410}
   .photo {display:contents}
-  .photo>img {order:1;height:72vw;border-radius:19vw 0 0}
+  .photo>img {order:1;height:96vw;object-position:50% 36%;border-radius:19vw 0 0}
   .bio p {
     order:2;margin-top:8vw;text-wrap:balance;
     font-size:clamp(16px,4.8vw,28px);line-height:1.4;letter-spacing:-.012em;
