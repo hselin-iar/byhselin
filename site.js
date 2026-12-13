@@ -1341,8 +1341,7 @@ function mountSculpture() {
   if (!ctx) return;
   const {sin, cos, PI} = Math;
   let phase = 0, tilt = 0, targetTilt = 0;
-  const control = select('.motion-control');
-  let visible = false, paused = false, frame, last = 0;
+  let visible = false, frame, last = 0;
 
   function paint() {
     const pitch = .73 + .17 * sin(phase) + tilt;
@@ -1402,17 +1401,10 @@ function mountSculpture() {
   }
   function sync() {
     cancelAnimationFrame(frame);
-    control.hidden = reduceMotion.matches;
     if (!visible || document.hidden) return;
-    if (paused || reduceMotion.matches) paint();
+    if (reduceMotion.matches) paint();
     else frame = requestAnimationFrame(animate);
   }
-  control.onclick = () => {
-    paused = !paused;
-    control.classList.toggle('paused', paused);
-    control.setAttribute('aria-label', paused ? 'Play sculpture' : 'Pause sculpture');
-    sync();
-  };
   canvas.parentElement.addEventListener('pointermove', event => {
     const rect = canvas.getBoundingClientRect();
     targetTilt = ((event.clientY - rect.top)/rect.height - .5) * .75;

@@ -344,17 +344,10 @@ main {background:var(--paper);overflow:clip}
 #contact,.signoff {font:clamp(15px,1.25vw,30px)/1.25 var(--font-body)}
 #contact {background:white;color:var(--black)}
 .invitation {
-  position:relative;isolation:isolate;display:flex;align-items:center;padding:5vw 4vw;overflow:hidden;
+  position:relative;isolation:isolate;display:flex;align-items:center;margin-inline:4vw;padding:5vw 4vw;overflow:hidden;
   background:var(--black);color:var(--paper);border-radius:var(--curve);
 }
-.sculpture {position:absolute;right:-6vw;top:50%;translate:0 -50%;width:67vw;aspect-ratio:1;z-index:-1;pointer-events:none}
-.motion-control {
-  position:absolute;bottom:2.4vw;right:4vw;width:clamp(44px,3.5vw,76px);aspect-ratio:1;
-  border:1px solid #ffffff60;border-radius:50%;font:clamp(18px,1.3vw,28px)/1 var(--font-body);background:var(--black)
-}
-.motion-control:hover {color:var(--yellow)}
-.motion-control svg {display:block;width:1em;margin:auto}
-.motion-control:not(.paused) .play,.motion-control.paused .pause {display:none}
+.sculpture {position:absolute;right:-6%;top:50%;translate:0 -50%;width:67%;aspect-ratio:1;z-index:-1;pointer-events:none}
 .pitch p {font-size:clamp(18px,1.8vw,44px);letter-spacing:-.02em}
 #contact-title {font-size:17.2vw;letter-spacing:-.045em;line-height:.94;margin:.16em 0 .21em -.035em}
 .call {
@@ -643,11 +636,11 @@ html:has(dialog[open]) {overflow:hidden}
   .process p {padding:0 4vw 6vw}
   #contact,.signoff {font-size:clamp(13px,3.65vw,22px)}
   .invitation {padding:10vw 5vw 9vw}
-  .sculpture {width:71vw;right:-18vw;top:40%}
-  #contact-title {font-size:22vw;margin:.22em 0 .42em -.03em}
-  .pitch p {font-size:4.7vw}
-  .motion-control {bottom:auto;top:5vw;right:5vw}
-  .call {font-size:4.55vw;gap:4vw;min-height:44px}
+  .sculpture {width:71%;right:-18%;top:40%}
+  #contact-title {font-size:20.25vw;margin:.22em 0 .42em -.03em}
+  .pitch {width:100%}
+  .pitch p {font-size:4.4vw}
+  .call {width:100%;justify-content:space-between;font-size:4.55vw;gap:4vw;min-height:44px}
   .signoff {padding:2vw 4vw 3vw;grid-template-columns:1fr auto}
   .inbox {padding:9vw 5vw 5vw;justify-content:space-between}
   .email {font-size:6.3vw}
