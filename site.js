@@ -15,6 +15,7 @@ const collections = [
     ['auction','IPL Auction event poster'],
     ['asset-1','Unnati Brand Battle poster with a blue sunburst','assets/asset-1.png'],
     ['asset-2','Unnati Brand Battle poster with illustrations on mint','assets/asset-2.png'],
+    ['asset-3','Orange CEO in Trouble poster featuring a panda wearing headphones','assets/asset-3.png'],
     ['asset-4','Startup Saga Next Niche poster in red','assets/asset-4.png']
   ]},
   {name:'Sketchbook', type:'Fine art', pieces:[
@@ -178,11 +179,11 @@ const catalog = collections.flatMap(({name,pieces}) =>
     src: original ?? 'assets/work/' + id + (id === 'tower' ? '.jpg' : '.png')
   }))
 );
-// Mix media and formats around the loop. Additions to the collections follow automatically.
+// Space the three tall posters evenly, including across the end of the loop.
 const sequence = [
-  'samanvay','scrollr-footer','saga-edition','asset-1','asset-2','lobster','saga-web',
-  'charcoal','auction','phone','saga-pass','retriever','scrollr','asset-4',
-  'samanvay-2','saga-timeline','saga-poster','sword','saga-testimonials','paris','tower'
+  'samanvay','scrollr-footer','saga-edition','asset-1','lobster','saga-web',
+  'charcoal','auction','phone','saga-pass','asset-2','retriever','scrollr','asset-4',
+  'samanvay-2','saga-timeline','saga-poster','sword','asset-3','saga-testimonials','paris','tower'
 ];
 const rank = id => sequence.includes(id) ? sequence.indexOf(id) : sequence.length;
 const artwork = catalog.sort((a,b) => rank(a.id) - rank(b.id));
@@ -463,9 +464,7 @@ function mountPrints() {
     const tiles = prints.map((print, i) => {
       const slot = i - current - count * Math.round((i - current) / count);
       if (mobile) return {print,slot,w:mobileWidth(print),h:mobileHeight(print)};
-      // Keep companion banners at the same height as focus moves between them.
-      const adjacent = print.aspect < .5 && prints[wrap(i - Math.sign(slot))].aspect < .5;
-      const emphasis = smooth((adjacent ? 2 : 1) - Math.abs(slot));
+      const emphasis = smooth(1 - Math.abs(slot));
       const h = height * mix(.54, .87, emphasis);
       const w = Math.min(width * mix(.235, .49, emphasis),h * print.aspect);
       return {print, slot, w, h:mix(h, w / print.aspect, emphasis)};
