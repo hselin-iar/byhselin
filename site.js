@@ -11,7 +11,6 @@ const collections = [
     ['samanvay-2','Earth-toned photographic tee graphic']
   ]},
   {name:'Event posters', type:'Print', pieces:[
-    ['shark-tank','Shark Tank poster for Startup Saga 5'],
     ['saga-poster','Startup Saga 5 festival poster'],
     ['auction','IPL Auction event poster']
   ]},
@@ -177,7 +176,7 @@ const catalog = collections.flatMap(({name,pieces}) =>
   }))
 );
 // Mix media and formats around the loop. Additions to the collections follow automatically.
-const sequence = ['samanvay','scrollr-footer','saga-edition','lobster','saga-web','charcoal','auction','phone','saga-pass','retriever','shark-tank','scrollr','samanvay-2','saga-timeline','saga-poster','sword','saga-testimonials','paris','tower'];
+const sequence = ['samanvay','scrollr-footer','saga-edition','lobster','saga-web','charcoal','auction','phone','saga-pass','retriever','scrollr','samanvay-2','saga-timeline','saga-poster','sword','saga-testimonials','paris','tower'];
 const rank = id => sequence.includes(id) ? sequence.indexOf(id) : sequence.length;
 const artwork = catalog.sort((a,b) => rank(a.id) - rank(b.id));
 let piece = 0;
