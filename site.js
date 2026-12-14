@@ -63,10 +63,18 @@ mountStudioMenu();
 function mountInquiry() {
   const dialog = select('.inquiry');
   const form = select('#inquiry-form');
-  // FormSubmit posts straight from the browser on every host: the Pages deploy has no
-  // /api/inquiries endpoint, and the studio inbox is the address FormSubmit delivers to.
-  const recipient = 'byhselin@gmail.com';
-  form.action = 'https://formsubmit.co/ajax/' + recipient;
+  // The hosted forms have a separate delivery address from the public mailto.
+  const staticPreview = ['127.0.0.1:8000','localhost:8000'].includes(location.host);
+  const useFormSubmit = staticPreview || location.hostname.endsWith('.github.io') ||
+    location.hostname === 'byhselin.pages.dev' || location.hostname.endsWith('.byhselin.pages.dev');
+  const recipient = select('.email').textContent.trim();
+  if (useFormSubmit) form.action = 'https://formsubmit.co/ajax/byhselin@gmail.com';
+  const message = form.elements.namedItem('message');
+  const count = form.querySelector('.message-count');
+  function updateCount() {
+    count.textContent = message.value.length + ' / ' + message.maxLength;
+  }
+  message.addEventListener('input', updateCount);
   const result = select('.inquiry-result');
   const title = select('#inquiry-title');
   const submit = form.querySelector('button');
@@ -89,6 +97,10 @@ function mountInquiry() {
       event.preventDefault();
       kind = link.dataset.inquiry;
       const copy = types[kind];
+      message.disabled = kind !== 'consultation';
+      message.closest('label').hidden = message.disabled;
+      message.value = '';
+      updateCount();
       select('#inquiry-kind').textContent = copy.label;
       dialog.classList.remove('confirmed');
       title.querySelector('span').textContent = copy.title;
@@ -126,13 +138,18 @@ function mountInquiry() {
     note.textContent = '';
     action.textContent = 'Sending…';
     try {
-      const fields = {name, email, request:copy.label, _subject:'Byhselin — ' + copy.label, _url:location.origin + location.pathname};
+      const fields = useFormSubmit
+        ? {name, email, request:copy.label, _subject:'Byhselin — ' + copy.label, _url:location.origin + location.pathname}
+        : {kind, name, email};
+      if (kind === 'consultation' && message.value.trim()) fields.message = message.value.trim();
       const response = await fetch(form.action, {
         method:'POST', redirect:'error', signal:controller.signal,
         headers:{'Content-Type':'application/json', Accept:'application/json'},
         body:JSON.stringify(fields)
       });
-      const confirmed = response.ok && String((await response.json()).success) === 'true';
+      const confirmed = useFormSubmit
+        ? response.ok && String((await response.json()).success) === 'true'
+        : response.status === 201;
       if (request !== controller) return;
       if (!confirmed) throw new Error('Submission unconfirmed');
       const height = dialog.offsetHeight;
@@ -499,9 +516,69 @@ document.querySelectorAll('a[href="#services"], a[href="#studies"]').forEach(lin
   link.addEventListener('focus', prepare, {once:true});
 });
 
+// Project the moving strip onto a shallow wave. Keep the actual buttons in
+// place underneath for focus, clicks, captions and the lightbox transition.
+function mountPrintCurve(stage) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'print-curve';
+  canvas.setAttribute('aria-hidden','true');
+  canvas.hidden = true;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  stage.append(canvas);
+  let scale, width, height, bend, crest;
+  function resize(w,h) {
+    scale = Math.min(devicePixelRatio,2,2400/w);
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    width = canvas.width;
+    height = canvas.height;
+  }
+  function begin(amount, phase) {
+    const moving = Math.abs(amount) > .004;
+    const hidden = !moving;
+    if (canvas.hidden !== hidden) {
+      canvas.hidden = hidden;
+      stage.classList.toggle('curving',moving);
+    }
+    if (!moving) return;
+    bend = amount;
+    crest = .5 + .24 * Math.sin(phase);
+    ctx.clearRect(0,0,width,height);
+  }
+  function draw(print,x) {
+    const img = print.image;
+    if (canvas.hidden || !img.naturalWidth) return;
+    const left = Math.round(x * scale);
+    const w = Math.round(print.width * scale);
+    const h = print.height * scale;
+    const radius = print.radius * scale;
+    // Sample narrow vertical bands. Neighbouring pieces share the same
+    // curve at each x, even as the carousel crosses its loop boundary.
+    const band = Math.max(1,Math.round(width / 720));
+    const strength = Math.abs(bend);
+    for (let i = Math.max(0,-left); i < w && left+i < width; i += band) {
+      const span = Math.min(band,w-i);
+      const mid = i + span/2;
+      const u = (left + mid)/width;
+      // Compress the outer bands inward. The crest stays at the print's
+      // resting height, and every column samples its original source pixels.
+      const wave = Math.cos((u - crest) * 4.4);
+      const rise = 1 - strength * (1 - wave) * .085;
+      const r = Math.max(0,radius - Math.min(mid,w-mid));
+      const inset = radius - Math.sqrt(radius*radius - r*r);
+      ctx.drawImage(img,i/w * img.naturalWidth,inset/h * img.naturalHeight,
+        span/w * img.naturalWidth,(1 - 2*inset/h) * img.naturalHeight,
+        left+i,(height - (h - 2*inset)*rise)/2,span,(h - 2*inset)*rise);
+    }
+  }
+  return {resize,begin,draw};
+}
+
 function mountPrints() {
   const exhibit = select('.exhibit');
   const stage = select('.print-stage');
+  const curve = mountPrintCurve(stage);
   const play = select('.work-play');
   const slider = select('.timeline');
   const head = select('.playhead');
@@ -514,7 +591,8 @@ function mountPrints() {
   const duration = count * 3200;
   // The playhead and prints use the same fraction of one complete loop.
   const distance = delta => delta - Math.round(delta);
-  let position = 0, lastPlay = null, scrubbing = false, slide = null;
+  let travel = 0, decay = 120, bend = 0, lastFrame = 0, lastPosition = 0, phase = 0;
+  let position = 0, lastPlay = null, scrubbing = null, slide = null;
   slider.setAttribute('aria-valuemax', count);
   for (let ms = 0; ms < duration; ms += 1000) {
     const tick = document.createElement('span');
@@ -585,12 +663,16 @@ function mountPrints() {
     const anchor = length ? prints[centeredPrint()] : null;
     const offset = anchor ? distance(position - anchor.center) * length / anchor.width : 0;
     width = stage.clientWidth;
+    curve?.resize(width,stage.clientHeight);
     const mobile = width <= 760;
     const height = stage.clientHeight * (mobile ? .75 : .78);
+    const radius = parseFloat(getComputedStyle(prints[0].button).borderTopLeftRadius);
     gap = width * (mobile ? .035 : .017);
     length = 0;
     for (const print of prints) {
+      print.height = height;
       print.width = height * print.aspect;
+      print.radius = Math.min(radius, print.width/2, height/2);
       print.button.style.width = print.width + 'px';
       print.button.style.height = height + 'px';
       print.center = length + print.width / 2;
@@ -605,6 +687,7 @@ function mountPrints() {
       key.style.width = (print.width + gap) / length * 100 + '%';
     });
     if (anchor) seek(anchor.center + offset * anchor.width / length);
+    lastPosition = position;
     layoutDirty = false;
     dirty = true;
   }
@@ -620,6 +703,7 @@ function mountPrints() {
       const {name, description} = artwork[index];
       slider.setAttribute('aria-valuetext', `${index + 1} of ${count}, ${name}, ${description}`);
     }
+    curve?.begin(bend,phase);
     let hovered;
     for (const print of prints) {
       const x = width / 2 + distance(print.center - position) * length - print.width / 2;
@@ -629,7 +713,10 @@ function mountPrints() {
       const tabIndex = print === prints[index] ? 0 : -1;
       if (button.tabIndex !== tabIndex) button.tabIndex = tabIndex;
       if (pointerX >= x && pointerX < x + print.width) hovered = button.dataset.artTitle;
-      if (!outside) button.style.transform = 'translateX(' + x + 'px)';
+      if (!outside) {
+        button.style.transform = 'translateX(' + x + 'px)';
+        curve?.draw(print,x);
+      }
     }
     if (pointerX != null) showTitle(hovered);
     if (followFocus) prints[index].button.focus({preventScroll:true});
@@ -651,24 +738,48 @@ function mountPrints() {
       return;
     }
     if (layoutDirty) measure();
-    const playing = !paused && !reduceMotion.matches && !drag && !scrubbing && !keyboardFocus
+    const dt = Math.min(48, Math.max(1, now - (lastFrame || now-16)));
+    lastFrame = now;
+    const playing = !paused && !reduceMotion.matches && !drag && !scrubbing && !keyboardFocus && !travel
       && prints[centeredPrint()].image.complete;
+    const autoplay = playing && !slide;
     if (slide) {
       const progress = clamp((now - slide.start) / slide.duration);
-      const eased = slide.index == null ? 1 - (1 - progress) ** 3 : smooth(progress);
+      const eased = smooth(progress);
       seek(progress === 1 && slide.index != null ? prints[slide.index].center : slide.from + slide.delta * eased);
       if (progress === 1) slide = null;
+    } else if (travel) {
+      // Exponential friction in real time, independent of event or display rate.
+      const delta = travel * (1 - Math.exp(-dt / decay));
+      seek(position + delta / length);
+      travel -= delta;
+      if (Math.abs(travel) < .7) travel = 0;
     } else if (playing) {
       seek(position + (now - (lastPlay ?? now)) / duration);
     }
     lastPlay = playing && !slide ? now : null;
+    const displacement = distance(position - lastPosition) * length;
+    lastPosition = position;
+    if (curve && !reduceMotion.matches) {
+      // Autoplay stays flat. A flick bends the strip in proportion to speed.
+      const speed = autoplay ? 0 : Math.abs(displacement) / dt;
+      const previousBend = bend;
+      const excess = Math.max(0,speed - Math.max(.28,length/duration + .02));
+      const target = Math.sign(displacement) * Math.tanh(excess / (width * .00165));
+      const response = Math.abs(target) > Math.abs(bend) ? 54 : 115;
+      bend += (target - bend) * (1 - Math.exp(-dt / response));
+      if (!target && Math.abs(bend) < .004) bend = 0;
+      phase += displacement / width * 2.6;
+      if (bend || previousBend) dirty = true;
+    }
     if (dirty) {
       draw();
       dirty = false;
     }
-    if (playing || slide) schedule();
+    if (playing || slide || travel || bend) schedule();
   }
   function goTo(index) {
+    travel = 0;
     // Take the short route through the join between the last and first images.
     index = wrap(index);
     const target = prints[index].center;
@@ -696,21 +807,36 @@ function mountPrints() {
   }
   slider.onpointerdown = event => {
     if (!event.isPrimary || event.button !== 0) return;
+    travel = 0;
     slider.setPointerCapture(event.pointerId);
-    scrubbing = true;
+    scrubbing = {x:event.clientX, time:event.timeStamp, speed:0};
     lastPlay = null;
     if (event.target.dataset.index !== undefined) {
       goTo(Number(event.target.dataset.index));
     } else scrub(event);
   };
   slider.onpointermove = event => {
-    if (slider.hasPointerCapture(event.pointerId)) scrub(event);
+    if (!scrubbing || !slider.hasPointerCapture(event.pointerId)) return;
+    const elapsed = Math.max(1,event.timeStamp - scrubbing.time);
+    const speed = (event.clientX - scrubbing.x) / elapsed;
+    scrubbing = {x:event.clientX,time:event.timeStamp,speed:speed*.65 + scrubbing.speed*.35};
+    scrub(event);
   };
-  slider.onlostpointercapture = () => {
-    scrubbing = false;
+  slider.onpointerup = slider.onpointercancel = slider.onlostpointercapture = event => {
+    if (!scrubbing) return;
+    // A quick flick carries through the ruler. A slow drag or a held
+    // playhead remains frame-accurate, and never rolls past either end.
+    if (event.type === 'pointerup' && !reduceMotion.matches &&
+        event.timeStamp - scrubbing.time < 65 && Math.abs(scrubbing.speed) > .55) {
+      decay = 145;
+      const carry = Math.min(.08,Math.max(-.08,scrubbing.speed * .05));
+      travel = (clamp(position + carry) - position) * length;
+    }
+    scrubbing = null;
     schedule();
   };
   play.onclick = () => {
+    travel = 0;
     paused = !paused;
     play.classList.toggle('paused', paused);
     play.setAttribute('aria-label',paused ? 'Play gallery' : 'Pause gallery');
@@ -778,6 +904,7 @@ function mountPrints() {
     event.target.setPointerCapture(event.pointerId);
     slide = null;
     lastPlay = null;
+    travel = 0;
     drag = {x:event.clientX,start:position,id:event.pointerId,dx:0,time:event.timeStamp,speed:0};
     moved = false;
   });
@@ -803,20 +930,30 @@ function mountPrints() {
     lastPlay = null;
     stage.classList.remove('dragging');
     if (moved && flick && Math.abs(speed) > .1) {
-      const velocity = Math.max(-3, Math.min(3, speed));
-      const duration = 240 + 135 * Math.abs(velocity);
-      slide = {from:position, start:performance.now(), duration, delta:velocity * duration / (3 * length)};
+      const maximum = width * .005;
+      decay = 260;
+      travel = Math.max(-maximum,Math.min(maximum,speed)) * decay;
     }
     schedule();
   }
   stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = release;
-  let lastWheel = 0;
   stage.addEventListener('wheel',event=>{
-    if (event.ctrlKey || (!event.shiftKey && Math.abs(event.deltaY)>=Math.abs(event.deltaX))) return;
+    if (event.ctrlKey || event.metaKey || drag || scrubbing ||
+        (!event.shiftKey && Math.abs(event.deltaY)>=Math.abs(event.deltaX))) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
+    const delta = (event.deltaX || event.deltaY) * unit;
+    if (!delta) return;
     event.preventDefault();
-    const now = performance.now();
-    if (now-lastWheel>180) step(Math.sign(event.deltaX || event.deltaY));
-    lastWheel = now;
+    slide = null;
+    lastPlay = null;
+    if (reduceMotion.matches) {
+      seek(position + delta / length);
+    } else {
+      decay = 115;
+      if (travel * delta < 0) travel *= .15;
+      travel = Math.min(width,Math.max(-width,travel + delta * 1.35));
+    }
+    schedule();
   },{passive:false});
   new ResizeObserver(() => { layoutDirty = true; schedule(); }).observe(stage);
   function resume() {
@@ -827,6 +964,8 @@ function mountPrints() {
   viewer.addEventListener('close',resume);
   function preference() {
     play.hidden = reduceMotion.matches;
+    travel = bend = 0;
+    dirty = true;
     slide = null;
     resume();
   }
@@ -842,6 +981,10 @@ function mountPrints() {
   new IntersectionObserver(([entry])=>{
     visible = entry.isIntersecting;
     if (visible) resume();
+    else {
+      travel = bend = lastFrame = 0;
+      dirty = true;
+    }
   }).observe(exhibit);
 }
 mountPrints();
@@ -896,7 +1039,8 @@ function openStudy(link, front) {
   opener = link;
   const rect = front.getBoundingClientRect();
   reader.querySelector('h2').textContent = study.querySelector('h3').textContent;
-  reader.style.setProperty('--stock', getComputedStyle(study).getPropertyValue('--stock'));
+  reader.dataset.study = id;
+  reader.querySelector('.reader-index').textContent = study.querySelector('.discipline span').textContent;
   pages.replaceChildren(content);
   reader.showModal();
   reader.scrollTop = 0;
@@ -1286,6 +1430,7 @@ function mountWorksEye() {
   }
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    eye.classList.toggle('watching', visible);
     schedule();
   }).observe(eye);
   window.addEventListener('pointermove', event => {
@@ -1330,38 +1475,142 @@ function mountWordmark() {
 }
 mountWordmark();
 
-// Keep each step's original heading and copy when switching layouts.
+// The accessible title stays intact while its two visual halves shuffle.
 function mountProcess() {
   const phone = matchMedia('(max-width:760px)');
-  const steps = [...document.querySelectorAll('.process li')].map(row => {
-    const title = row.querySelector('h3');
+  const previews = ['samanvay','gigsfield-workflow','charcoal','saga-web','saga-poster'];
+  const breaks = ['get to','re','sketch','review','refine'];
+  const rows = Array.from(document.querySelectorAll('.process li'));
+  let active;
+  function show(step) {
+    if (active === step) return;
+    active?.toggle(false);
+    active = step;
+    active?.toggle(true);
+  }
+  function shuffle(text) {
+    const chars = Array.from(text);
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [chars[i],chars[j]] = [chars[j],chars[i]];
+    }
+    return chars.join('');
+  }
+
+  const steps = rows.map((row, index) => {
+    const heading = row.querySelector('h3');
     const copy = row.querySelector('p');
-    // Reuse the ten petals from Services in a different arrangement for each step.
-    const mark = rosette.cloneNode(true);
-    mark.className = 'step-mark';
-    return () => {
-      if (!phone.matches) {
-        row.replaceChildren(mark, title, copy);
-        return;
+    const name = heading.textContent;
+    const left = breaks[index];
+    const right = name.slice(left.length).trimStart();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    const halves = [left,right].map(text => {
+      const half = document.createElement('span');
+      half.className = 'step-half';
+      half.setAttribute('aria-hidden','true');
+      half.textContent = text;
+      return half;
+    });
+    row.classList.toggle('joined',left + right === name);
+    const panel = document.createElement('div');
+    panel.className = 'step-panel';
+    panel.id = 'process-detail-' + index;
+    button.setAttribute('aria-controls',panel.id);
+    const inner = document.createElement('div');
+    const graphic = document.createElement('div');
+    graphic.className = 'step-graphic';
+    const image = new Image();
+    image.alt = '';
+    image.loading = 'lazy';
+    image.src = 'assets/work/preview/' + previews[index] + '.webp';
+    const pixels = document.createElement('canvas');
+    pixels.setAttribute('aria-hidden','true');
+    const ctx = pixels.getContext('2d');
+    graphic.append(image,pixels);
+    inner.append(graphic,copy);
+    panel.append(inner);
+    let frame;
+    function reset() {
+      cancelAnimationFrame(frame);
+      halves[0].textContent = left;
+      halves[1].textContent = right;
+      pixels.hidden = true;
+    }
+    function animate(start) {
+      let sample = -1;
+      function reveal(now) {
+        const elapsed = now - start;
+        if (elapsed >= 420 || reduceMotion.matches) return reset();
+        if (sample !== Math.floor(elapsed / 47)) {
+          sample = Math.floor(elapsed / 47);
+          halves[0].textContent = elapsed < 220 ? shuffle(left) : left;
+          halves[1].textContent = elapsed < 220 ? shuffle(right) : right;
+          if (ctx && image.naturalWidth) {
+            // Match the centred cover crop as the thumbnail gains resolution.
+            const scale = Math.min(image.naturalWidth / 3,image.naturalHeight / 2);
+            pixels.width = 3 * Math.round(3 * 1.58 ** sample);
+            pixels.height = pixels.width * 2 / 3;
+            ctx.drawImage(image,(image.naturalWidth - 3*scale)/2,(image.naturalHeight - 2*scale)/2,
+              3*scale,2*scale,0,0,pixels.width,pixels.height);
+            pixels.hidden = false;
+          }
+        }
+        frame = requestAnimationFrame(reveal);
       }
-      const details = document.createElement('details');
-      const summary = document.createElement('summary');
-      summary.append(title);
-      details.append(summary, copy);
-      row.replaceChildren(details);
+      reveal(start);
+    }
+    const step = {
+      toggle(open) {
+        reset();
+        row.classList.toggle('expanded',open);
+        button.setAttribute('aria-expanded',String(open));
+        panel.setAttribute('aria-hidden',String(!open));
+        if (open && !reduceMotion.matches) animate(performance.now());
+      },
+      layout() {
+        step.toggle(false);
+        if (phone.matches) {
+          const details = document.createElement('details');
+          details.name = 'process';
+          const summary = document.createElement('summary');
+          heading.textContent = name;
+          summary.append(heading);
+          details.append(summary,inner);
+          row.replaceChildren(details);
+        } else {
+          heading.replaceChildren(button);
+          row.replaceChildren(heading,halves[0],panel,halves[1]);
+        }
+      }
     };
+    row.addEventListener('pointerenter', event => {
+      if (!phone.matches && event.pointerType === 'mouse') show(step);
+    });
+    row.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && active === step && !button.matches(':focus-visible')) show(null);
+    });
+    button.onclick = () => show(active === step ? null : step);
+    button.onblur = () => { if (active === step) show(null); };
+    button.onkeydown = event => { if (event.key === 'Escape') show(null); };
+    return step;
   });
-  const sync = () => steps.forEach(update => update());
+  function sync() {
+    show(null);
+    steps.forEach(step => step.layout());
+  }
   phone.addEventListener('change', sync);
   sync();
 }
 mountProcess();
+prepareImages.observe(select('.process'));
 
 // Trigger the type itself. A testimonial starts well below its card's top edge.
 function mountTypeMotion() {
   const passages = [...document.querySelectorAll([
     '.testimonials blockquote', '.bio p', '.case-copy h3', '.case-copy p',
-    '.process h3', '.process p', '.sample-body p'
+    '.sample-body p'
   ].join(','))].filter(el => !el.childElementCount);
 
   function splitText(el, byLetter) {
@@ -1443,6 +1692,48 @@ function mountCursor(area, cursor) {
 mountCursor(select('.screen'), select('.film-cursor'));
 mountCursor(select('.invitation'), select('.talk-cursor'));
 
+// Cut the first frame along the original grid. Use one video only, switching
+// from the assembled poster to the decoder before the full-bleed zoom.
+function mountFragments() {
+  const cinema = select('.cinema');
+  const plane = document.createElement('div');
+  plane.className = 'fragments';
+  plane.setAttribute('aria-hidden','true');
+  plane.hidden = true;
+  cinema.append(plane);
+  // Left, top, right, bottom (percent), then arrival order.
+  const cuts = [
+    [0,0,18,36,7], [18,0,53,36,3], [53,0,76,36,5], [76,0,100,21,10],
+    [0,36,18,78,4], [18,36,40,100,2], [40,36,76,68,0], [76,21,100,68,6],
+    [0,78,18,100,9], [40,68,76,100,1], [76,68,100,100,8]
+  ];
+  const tiles = cuts.map(([l,t,r,b,order]) => {
+    const tile = document.createElement('i');
+    const w = r-l, h = b-t;
+    tile.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%;
+      background-size:${10000/w}% ${10000/h}%;
+      background-position:${100*l/(100-w)}% ${100*t/(100-h)}%`;
+    plane.append(tile);
+    const x = (l+r-100)/100, y = (t+b-100)/100;
+    return {tile,x,y,order};
+  });
+  function update(progress) {
+    const assembling = progress < 1 && !reduceMotion.matches;
+    plane.hidden = !assembling;
+    cinema.classList.toggle('assembling',assembling);
+    if (!assembling) return;
+    for (const {tile,x,y,order} of tiles) {
+      const t = Math.min(1, Math.max(0, (progress - order * .034) / .66));
+      const d = 1 - t*t*(3-2*t);
+      tile.style.opacity = Math.min(1,t*4);
+      tile.style.transform = `translate3d(${x*d*55}vw,${(y*42+6)*d}vh,${(order%3 ? 34 : -45)*d}vw)
+        rotateY(${x*d*74}deg) rotateX(${-y*d*70}deg) rotateZ(${(order%2 ? -14 : 16)*d}deg)`;
+    }
+  }
+  reduceMotion.addEventListener('change', () => update(1));
+  return update;
+}
+
 // Only one seek is in flight at a time.
 function mountQuoteFilm() {
   const film = select('.principle');
@@ -1494,7 +1785,7 @@ function mountQuoteFilm() {
       video.src = URL.createObjectURL(await response.blob());
       video.load();
     } catch {
-      // Unavailable frames stay black while the quotes continue scrolling.
+      // The poster remains visible if playback is unavailable.
     }
   }, {once:true});
   function sync() {
@@ -1560,8 +1851,9 @@ function mountScrollMotion() {
   const clamp = n => Math.max(0, Math.min(1, n));
   const passage = (box, vh) => 2 * clamp((vh - box.top) / (vh + box.height)) - 1;
   track('.hero', '--exit', box => clamp(-box.top / box.height));
-  // Reveal the title behind the film as it enters, before the pinned zoom.
-  track('.principle', '--approach', (box, vh) => clamp(1 - box.top / (vh * .72)));
+  track('.principle', '--approach', (box, vh) => clamp(1 - box.top / (vh * .84)), mountFragments());
+  track('#works-title span', '--ink', (box, vh) =>
+    clamp((vh - box.top - Math.min(box.height, vh * .45)) / Math.min(vh * .32, box.height * 1.2)));
   // Finish fading before the video is released from its sticky position.
   const cinema = select('.cinema');
   track('.principle', '--progress', box =>

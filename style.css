@@ -29,7 +29,7 @@ a:focus-visible,button:focus-visible {outline:3px solid #7615fa;outline-offset:3
 h2 {font-family:var(--font-display);line-height:1}
 .frame {position:relative;font-size:calc(100vw / 1440)}
 /* Coordinates in em track the 1440-wide artwork. Keep text sizes on inner elements. */
-.hero {height:1040em;isolation:isolate}
+.hero {--hero-height:1040em;height:var(--hero-height);isolation:isolate}
 .pleats,.fold,.monitor,.backdrop,.logo,.consult,.headline {position:absolute}
 .pleats {left:262em;top:-9em;width:655.685em;height:696em}
 .fold {left:258em;top:677em;width:380.204em;height:364em}
@@ -177,7 +177,18 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   .saying p {font-size:7.8vw}
 }
 @media (prefers-reduced-motion:no-preference) {
+  .scrub .screen {background:black url(assets/work/corridor.webp?v=3) 53% center/cover}
   .scrub .screen video:not(.frame-ready) {opacity:0}
+  .scrub .cinema.assembling .screen {visibility:hidden}
+  .fragments {
+    position:absolute;inset:0;margin:auto;pointer-events:none;perspective:110vw;
+    width:var(--start);height:calc(var(--start) * .5625);
+    filter:contrast(1.06) saturate(1.04);
+  }
+  .fragments i {
+    position:absolute;background-image:url(assets/work/corridor.webp?v=3);
+    backface-visibility:hidden;will-change:transform;
+  }
   /* The last 40vh overlap the studio so the picture stays fixed until fully dark. */
   .principle.scrub {height:440lvh;margin-bottom:-40lvh}
   .principle.scrub + .about {--studio-top:transparent}
@@ -193,22 +204,9 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
     --frame:calc(var(--start) + (100vw - var(--start)) * var(--open));
     --height:calc(var(--start) * .5625 * (1 - var(--open)) + 100lvh * var(--open));
     --first:clamp(0,min((var(--p) - .18) / .075,(.5 - var(--p)) / .065),1);
-    --last:clamp(0,min((var(--p) - .51) / .075,(.87 - var(--p)) / .09),1);
     position:sticky;top:0;height:100lvh;padding:0;
     --fade:clamp(0,(1 - var(--p)) / .23,1);
     opacity:calc(var(--fade) * var(--fade) * (3 - 2 * var(--fade)));
-  }
-  .scrub .screen::after {
-    content:"";position:absolute;inset:0;pointer-events:none;
-    opacity:clamp(0,(.19 - var(--p)) / .1,1);
-    --seam:linear-gradient(90deg,#0009 1px,#fff6 1px);
-    --cross:linear-gradient(#0009 1px,#fff6 1px);
-    background:
-      var(--seam) 18% 0/2px 100%,var(--seam) 53% 0/2px 36%,
-      var(--seam) 76% 0/2px 100%,var(--seam) 40% 100%/2px 64%,
-      var(--cross) 0 36%/76% 2px,var(--cross) 100% 68%/60% 2px,
-      var(--cross) 0 78%/18% 2px,var(--cross) 100% 21%/24% 2px;
-    background-repeat:no-repeat;
   }
   @media (aspect-ratio > 1/1) {
     .scrub .film-title {
@@ -235,12 +233,25 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   }
   .scrub .saying p {
     grid-area:1/1;font-size:min(8.45vw,17lvh);white-space:nowrap;
-    --center:.34;
-    --show:var(--first);
-    transform:translateY(calc(.28em * clamp(-1,(var(--center) - var(--p)) / .09,1) * (1 - var(--show))));
-    opacity:var(--show);
+    --enter:clamp(0,(var(--p) - .18) / .11,1);
+    --leave:clamp(0,(var(--p) - .424) / .076,1);
+    --fold:calc((1 - var(--enter)) * (1 - var(--enter)));
+    --cut:calc(var(--leave) * var(--leave));
+    perspective:90vw;
   }
-  .scrub .saying p+p {--center:.68;--show:var(--last)}
+  .scrub .saying p+p {
+    --enter:clamp(0,(var(--p) - .51) / .11,1);
+    --leave:clamp(0,(var(--p) - .78) / .09,1);
+  }
+  /* Hinged lines unfold from their shared baseline, then shear apart. */
+  .scrub .saying p > span {
+    --side:1;
+    transform-origin:center bottom;backface-visibility:hidden;
+    transform:translateX(calc(var(--side) * (var(--cut) * 110vw - var(--fold) * 18vw)))
+      rotateX(calc(var(--side) * var(--fold) * 100deg)) skewX(calc(var(--side) * var(--cut) * -20deg));
+    clip-path:inset(-10% -8%);
+  }
+  .scrub .saying p > span+span {--side:-1;transform-origin:center top}
   @media (max-aspect-ratio:1/1) {
     .scrub .cinema {
       --start:92vw;
@@ -444,29 +455,36 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   .sample-body[inert] .draft-cursor {translate:50% 65%}
   @media (hover:hover) {.proof:hover > * {scale:1.025}}
 }
-.process p {font-size:clamp(17px,1.65vw,34px);line-height:1.2;letter-spacing:-.035em}
 .process {display:flow-root;background:white}
-/* Fit the longer phrase to the same edges without reducing its cap height. */
 .process h2 {width:max-content;transform-origin:left;transform:scaleX(.8872)}
-.process ol {list-style:none;padding:0;counter-reset:steps}
-.process li {display:grid;grid-template-columns:14vw 42vw 1fr;align-items:center;counter-increment:steps;padding:2.7vw 4vw 2.7vw 3vw;border-top:1px solid}
-.process li:before {
-  grid-area:1/1;content:counter(steps,decimal-leading-zero);
-  font:450 clamp(13px,1.25vw,28px)/1 var(--font-body);font-variant-numeric:tabular-nums;
+.process ol {list-style:none;padding:0}
+.process li {border-top:1px solid}
+.process h3 {margin:0}
+.step-graphic {position:relative;flex:none;aspect-ratio:3/2;width:13vw;overflow:hidden}
+.step-graphic img,.step-graphic canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.step-graphic canvas {image-rendering:pixelated}
+@media (width > 760px) {
+  .process li {
+    --slot:40vw;position:relative;display:flex;align-items:center;justify-content:center;
+    height:max(136px,11.2vw);overflow:clip;color:var(--black);
+  }
+  .process h3:has(button),.process h3 button {position:absolute;inset:0;width:100%;height:100%;z-index:1}
+  .process h3 button {color:transparent;font-size:0;outline-offset:-4px}
+  .step-half {font:500 7.2vw/1 var(--font-body);letter-spacing:-.055em;white-space:pre;flex:none}
+  .step-panel {
+    width:1.55vw;flex:none;display:flex;justify-content:center;overflow:hidden;
+    visibility:hidden;transition:width .32s var(--snap),visibility 0s .32s;
+  }
+  .joined .step-panel {width:0}
+  .expanded .step-panel {width:var(--slot);visibility:visible;transition-delay:0s}
+  .step-panel > div {
+    flex:none;width:var(--slot);padding:0 1.4vw;display:flex;align-items:center;gap:1.1vw;
+    transform:scaleX(.32);transition:transform .32s var(--snap);
+  }
+  .expanded .step-panel > div {transform:none}
+  .process p {font:450 max(14px,1.32vw)/1.17 var(--font-body);letter-spacing:-.025em;text-wrap:pretty}
 }
-/* The parallel folds fan out into the rosette that opens Services. */
-.step-mark {grid-area:1/1;position:relative;margin-left:4.25vw;width:5vw;aspect-ratio:1}
-.step-mark i {
-  --offset:calc(var(--petal) - 4.5);
-  position:absolute;inset:0 46.15%;border-radius:50%;background:currentColor;
-  transform:translateX(calc(var(--offset) * var(--spacing,0%))) rotate(calc(var(--offset) * var(--angle,0deg)));
-}
-.process li:nth-child(1) .step-mark {--spacing:130%}
-.process li:nth-child(2) .step-mark {--spacing:75%;--angle:7deg}
-.process li:nth-child(3) .step-mark {--angle:10deg}
-.process li:nth-child(4) .step-mark {--angle:14deg;rotate:90deg}
-.process li:nth-child(5) .step-mark {--angle:18deg}
-.process h3 {margin:0;font-size:4.2vw}
+
 h3 {font:500 4.4vw/.95 var(--font-body);letter-spacing:-.038em;margin-bottom:.3em}
 main {background:var(--paper);overflow:clip}
 #contact,.signoff {font:clamp(15px,1.25vw,30px)/1.25 var(--font-body)}
@@ -549,11 +567,29 @@ main {background:var(--paper);overflow:clip}
   .copy:hover:has(span:empty):after {content:attr(aria-label)}
 }
 .networks {
-  grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:clamp(16px,3vw,60px);
-  border-bottom:1px solid #ffffff30;padding-bottom:1vw;margin-bottom:1vw;
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;
+  gap:clamp(24px,3.4vw,72px);margin:-1.2vw 0 2.5vw;
+  font-size:clamp(18px,1.58vw,36px);letter-spacing:-.03em;
 }
-.networks a {display:flex;align-items:center;min-height:44px}
-.networks [aria-disabled] {color:#bfbec5;pointer-events:none}
+.networks::before,.networks::after {
+  content:"";height:7px;flex:1;
+  background:radial-gradient(circle at calc(100% - 4px) center,#cec0ff 2.5px,transparent 3px),
+    linear-gradient(90deg,transparent,#ba9aff9c) left center/calc(100% - 4px) 1px no-repeat;
+}
+.networks::after {rotate:180deg}
+.networks a {
+  display:flex;align-items:center;justify-content:center;gap:.45em;
+  min-width:44px;min-height:44px;
+}
+.networks svg {
+  width:1.24em;height:1.24em;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linejoin:round;stroke-linecap:round;
+}
+.networks svg[fill] {fill:currentColor;stroke:none}
+.networks a:not(:hover,:focus-visible) svg {color:#d5cdec}
+.networks a[href^="mailto:"] svg {color:var(--yellow)}
+.networks a span {font-size:.85em;margin-left:-.27em;transition:translate .2s}
+.networks a:is(:hover,:focus-visible) span {translate:15% -15%}
 .links {gap:3vw}
 .links a,.to-top {gap:.35em;min-height:44px}
 .copyright {justify-self:start;font-size:.92em;color:#bfbec5}
@@ -593,14 +629,17 @@ html:has(dialog[open]) {overflow:hidden}
 .inquiry :is(form,.inquiry-result):not([hidden]) {
   display:grid;gap:clamp(20px,5.5vw,26px);padding:28px var(--pad) var(--pad);
 }
-.inquiry label {display:grid;gap:6px;font:15px/1.25 var(--font-body)}
-.inquiry input {
+.inquiry label:not([hidden]) {display:grid;min-width:0;gap:6px;font:15px/1.25 var(--font-body)}
+.inquiry :is(input,textarea) {
   width:100%;min-width:0;padding:9px 0 14px;border:0;border-radius:0;border-bottom:1px solid #ccc;
   background:transparent;color:inherit;font:400 clamp(18px,5vw,21px)/1.15 var(--font-body);
   letter-spacing:-.015em;
 }
-.inquiry input::placeholder {color:#818181}
-.inquiry input:focus {outline:none;border-color:var(--black);box-shadow:0 1px var(--black)}
+.inquiry :is(input,textarea)::placeholder {color:#737373}
+.inquiry :is(input,textarea):focus {outline:none;border-color:var(--black);box-shadow:0 1px var(--black)}
+.client-message textarea {resize:vertical;min-height:4em;max-height:30dvh;line-height:1.3}
+.client-message small,.message-count {font-size:14px;color:#686868}
+.message-count {float:right;font-variant-numeric:tabular-nums}
 .inquiry-note:empty {display:none}
 .inquiry-note {font:15px/1.4 var(--font-body);color:#525252}
 .inquiry .inquiry-envelope {display:none}
@@ -691,7 +730,7 @@ html:has(dialog[open]) {overflow:hidden}
     --copy-size:clamp(17px,4.5vw,24px);
   }
   .frame {font-size:calc(100vw / 390)}
-  .hero {height:clamp(790em,100svh,873em)}
+  .hero {--hero-height:clamp(790em,100svh,873em)}
   .hero header {
     position:relative;z-index:1;display:flex;align-items:center;
     height:76em;padding:0 10em 0 20em;gap:10em;
@@ -774,7 +813,8 @@ html:has(dialog[open]) {overflow:hidden}
   .works-eye {top:36em;right:16em}
   .process p {font:400 var(--copy-size)/1.25 var(--font-body);letter-spacing:-.025em}
   .process li {display:block;padding:0}
-  .process li:before {content:none}
+  .process details > div {display:flow-root;padding:0 4vw 6vw}
+  .step-graphic {width:32vw;float:left;margin:0 4vw 2vw 0}
   .process h3 {font:500 var(--project-size)/1.05 var(--font-body);letter-spacing:-.04em}
   .process summary {
     display:flex;align-items:center;justify-content:space-between;
@@ -789,7 +829,7 @@ html:has(dialog[open]) {overflow:hidden}
                linear-gradient(currentColor 0 0) center/2px 100% no-repeat;
   }
   .process details[open] summary:after {background-size:100% 2px,0 0}
-  .process p {padding:0 4vw 6vw}
+
   #contact,.signoff {font-size:clamp(13px,3.65vw,22px)}
   .invitation {padding:10vw 5vw 9vw}
   .sculpture {width:71%;right:-18%;top:40%}
@@ -809,7 +849,12 @@ html:has(dialog[open]) {overflow:hidden}
     padding:0 6vw max(6vw,env(safe-area-inset-bottom));
   }
   .imprint {margin:3vw -3.5vw 0}
-  .networks {grid-row:3;justify-content:space-between;border:0;margin:0 0 3vw;padding:0}
+  .networks {
+    grid-row:3;justify-content:space-between;gap:0;margin:2vw 0 5vw;
+    padding-bottom:5vw;border-bottom:1px solid #ffffff30;font-size:0;
+  }
+  .networks::before,.networks::after {content:none}
+  .networks svg {width:clamp(25px,6.8vw,36px);height:auto}
   .links {
     grid-area:2/1/3/-1;flex-direction:column;align-items:stretch;gap:0;
     border-top:1px solid #ffffff30;margin-bottom:3vw;
@@ -890,10 +935,6 @@ html:has(dialog[open]) {overflow:hidden}
   .shortcuts a:is(:hover,:focus-visible) {--lift-angle:calc(var(--angle) * .75);rotate:calc(var(--angle) - var(--lift-angle));scale:1.1}
   /* Keep the original angled hit area under the pointer as the link straightens. */
   .shortcuts a::after {rotate:var(--lift-angle,0deg);transition:rotate .28s ease-out}
-  .process li:has(h3.reading) .step-mark i {animation:fan-out .75s var(--snap) backwards}
-  @keyframes fan-out {from {transform:none}}
-  .process h3.reading {--side:22%;animation:lock-type .68s .04s var(--snap) backwards}
-  .process p.reading {animation:set-copy .6s .08s var(--snap) backwards}
 }
 @media (prefers-reduced-motion:no-preference) {
   :root {--snap:cubic-bezier(.2,.8,.16,1)}
@@ -901,10 +942,15 @@ html:has(dialog[open]) {overflow:hidden}
   .monitor img {transform-origin:50% 65%;scale:var(--monitor-scale)}
   .pleats {translate:0 calc(-22% * var(--exit,0))}
 
-  /* Each testimonial holds until the next sheet covers it. */
-  .testimonials figure {position:sticky;top:min(9svh, 100svh - 555em)}
-  .testimonials figure:nth-child(2) {top:min(calc(9svh + 32em), 100svh - 520em)}
-  .testimonials figure:last-child {top:auto}
+  /* Overlap the film by a viewport of sticky travel. All four layers stay
+     anchored until the rounded black sheet has completely covered them. */
+  .client-stack {--pin:min(9svh, 100svh - 555em);margin-bottom:calc(-100lvh - var(--curve))}
+  .principle {margin-top:0;--radius:clamp(0px,(1 - var(--approach,0)) * 40vw,var(--curve));border-radius:var(--radius) var(--radius) 0 0}
+  .hero {position:sticky;top:calc(var(--pin) - var(--hero-height))}
+  .testimonials::after {content:"";display:block;height:100lvh;pointer-events:none}
+  .testimonials figure {position:sticky;top:var(--pin)}
+  .testimonials figure:nth-child(2) {top:calc(var(--pin) + 32em)}
+  .testimonials figure:last-child {top:calc(var(--pin) + 72em)}
   figure:has(blockquote.reading) .quote {animation:stamp .52s var(--snap) backwards}
   blockquote.reading + figcaption {animation:cut-across .56s .42s var(--snap) backwards}
   :is(blockquote,.case h3,.sample-body p) > span {display:inline-block}
@@ -963,7 +1009,23 @@ html:has(dialog[open]) {overflow:hidden}
     transition:transform .36s ease-out,filter .3s ease-out;
   }
   .imprint.arrive > * {animation:sign-off .62s calc(.045s * var(--order)) var(--snap) backwards}
-  .staircase.arrive .works-eye {animation:open-eye .55s .12s var(--snap) backwards}
+  .staircase h2 span {
+    width:max-content;color:transparent;
+    -webkit-text-stroke:max(1px,.008em) var(--black);
+    background:linear-gradient(var(--black) 0 0) left center/calc(100% * var(--ink,1)) 100% no-repeat;
+    background-clip:text;
+  }
+  .staircase h2 span+span {
+    /* The ascender on the k extends beyond the tight display line. */
+    background-position:right center;padding-top:.1em;position:relative;top:-.1em;margin-bottom:-.1em;
+  }
+  .works-eye.watching {
+    animation:open-eye .55s .12s var(--snap) backwards,blink-eye 6.4s .65s ease-in-out infinite;
+  }
+  @keyframes blink-eye {
+    0%,13%,16.5%,19%,22.5%,65%,69%,100% {scale:1 1}
+    14.5%,20.5%,66.7% {scale:1 .035}
+  }
   @keyframes open-eye {
     from {scale:1 .04}
     to {scale:1 1}
@@ -972,8 +1034,9 @@ html:has(dialog[open]) {overflow:hidden}
 @media (max-width:760px) and (prefers-reduced-motion:no-preference) {
   /* Grow from the 160-unit contact link to the 390-unit phone frame. */
   .bridge {scale:calc((160 + 230 * var(--unfold,0)) / 390) 1}
-  .testimonials figure:first-child {top:min(8svh, 100svh - 360em)}
-  .testimonials figure:nth-child(2) {top:min(calc(8svh + 16em), 100svh - 340em)}
+  .client-stack {--pin:min(8svh, 100svh - 360em)}
+  .testimonials figure:nth-child(2) {top:calc(var(--pin) + 16em)}
+  .testimonials figure:last-child {top:calc(var(--pin) + 34em)}
 }
 @media (prefers-reduced-motion:reduce) {
   :root {scroll-behavior:auto}

@@ -6,19 +6,21 @@
   <meta name="theme-color" content="#fafafa">
   <meta name="description" content="Byhselin is a design studio in Pune, India. Our designers, UX researchers and frontend engineers create brand identities, packaging, websites and digital products.">
   <title>Byhselin — Design studio in Pune, India</title>
+  <link rel="canonical" href="https://byhselin.pages.dev/">
   <link rel="icon" href="assets/figma/mark.svg">
   <link rel="preload" href="assets/fonts/host.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/cinea-demo.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figma/monitor.webp" as="image">
   <link rel="preload" href="assets/work/preview/samanvay.webp" as="image" type="image/webp">
-  <link rel="stylesheet" href="style.css?v=studio-38">
+  <link rel="stylesheet" href="style.css?v=motion-41">
   <link rel="stylesheet" href="studio.css">
-  <link rel="stylesheet" href="work.css?v=studies-5">
-  <script defer src="site.js?v=studio-30"></script>
+  <link rel="stylesheet" href="work.css?v=motion-7">
+  <script defer src="site.js?v=motion-33"></script>
 </head>
 <body id="top">
   <a class="skip" href="#studies">Skip to case studies</a>
   <main>
+    <div class="client-stack">
     <section class="hero frame" aria-label="Byhselin design studio">
       <img class="pleats" src="assets/figma/pleats.svg" alt="">
       <img class="fold" src="assets/figma/fold.svg" alt="">
@@ -87,6 +89,7 @@
         <figcaption>Omesh Kumar, Validd</figcaption>
       </figure>
     </section>
+    </div>
 
     <div class="principle">
       <span class="film-cursor" hidden aria-hidden="true">Rendered in Blender</span>
@@ -97,8 +100,8 @@
             data-src="assets/work/corridor.mp4?v=3" data-mobile="assets/work/corridor-mobile.mp4?v=3"
             aria-hidden="true"></video>
           <div class="saying">
-            <p>good designs <span>bill <em>once.</em></span></p>
-            <p>bad designs <span>cost <em>everyday</em></span></p>
+            <p><span>good designs</span> <span>bill <em>once.</em></span></p>
+            <p><span>bad designs</span> <span>cost <em>everyday</em></span></p>
           </div>
         </div>
       </div>
@@ -429,11 +432,29 @@
       <img loading="lazy" decoding="async" src="assets/wordmark/n.webp" width="568" height="990" alt="">
     </div>
     <nav class="networks" aria-label="Social media and email">
-      <!-- Add href and remove aria-disabled when the studio profiles launch. -->
-      <a aria-disabled="true">X</a>
-      <a aria-disabled="true">LinkedIn</a>
-      <a aria-disabled="true">Instagram</a>
-      <a href="mailto:design.nileshrai@gmail.com">Email ↗</a>
+      <a href="https://x.com/byhselin" aria-label="X" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h5.4L21 21h-5.4zM3 21l7.6-8.7M13.4 9.8 19.5 3"/></svg>
+      </a>
+      <a href="https://www.linkedin.com/company/byhselin/" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none">
+          <path fill-rule="evenodd" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 7.6V19h3V9.6H5Zm1.5-4.8a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM10 9.6V19h3v-4.7c0-1.3.4-2.3 1.7-2.3 1.2 0 1.5.9 1.5 2.3V19h3v-5.4c0-2.9-1.2-4.2-3.5-4.2-1.4 0-2.3.7-2.8 1.5V9.6Z"/>
+        </svg>
+        LinkedIn
+      </a>
+      <a href="https://www.behance.net/byhselinstudio" aria-label="Behance" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none">
+          <path fill-rule="evenodd" d="M0 4.8h6.4c3.1 0 4.7 1.2 4.7 3.6 0 1.4-.6 2.3-1.9 3 1.7.5 2.6 1.7 2.6 3.6 0 2.9-2.3 4.2-5.1 4.2H0zm3.1 2.5v3.3h3c1.2 0 2-.5 2-1.7s-.9-1.6-2.2-1.6zm0 5.5v3.9h3.4c1.4 0 2.2-.6 2.2-1.9s-.8-2-2.1-2zM15 5.4h6.8v1.8H15zm9 9.3h-7.9c.1 1.9 1 2.7 2.6 2.7 1.1 0 2-.5 2.3-1.3h2.7c-.7 2.2-2.5 3.4-5.1 3.4-3.3 0-5.4-2.3-5.4-5.6 0-3.1 2.2-5.5 5.4-5.5 3.6 0 5.5 2.9 5.4 6.3zm-7.9-1.9H21c-.2-1.5-1-2.3-2.4-2.3s-2.3.9-2.5 2.3z"/>
+        </svg>
+        Behance
+      </a>
+      <a href="https://www.instagram.com/byhselin/" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.8" cy="6.3" r="1.25" fill="currentColor" stroke="none"/></svg>
+        Instagram
+      </a>
+      <a href="mailto:design.nileshrai@gmail.com" aria-label="Email">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+        Email <span aria-hidden="true">↗</span>
+      </a>
     </nav>
     <span class="copyright">© Byhselin <span class="year"></span></span>
     <nav class="links" aria-label="Footer">
@@ -446,9 +467,12 @@
 
   <dialog id="case-reader" aria-labelledby="reader-title">
     <header class="reader-bar">
-      <img src="assets/figma/mark.svg" alt="">
+      <div class="reader-stamp" aria-hidden="true">
+        <span>Case <span class="reader-index"></span></span>
+      </div>
       <h2 id="reader-title"></h2>
       <button type="button" class="reader-close" aria-label="Close case study" autofocus>
+        <span>Close</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
       </button>
     </header>
@@ -537,6 +561,10 @@
         </label>
         <label>Email
           <input type="email" name="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+        </label>
+        <label class="client-message" hidden>
+          <span>Message <small>(optional)</small> <span class="message-count" aria-hidden="true">0 / 500</span></span>
+          <textarea name="message" rows="3" maxlength="500" placeholder="Tell us a little about your project" disabled></textarea>
         </label>
         <p class="inquiry-note" role="status"></p>
         <button type="submit" class="inquiry-send">
