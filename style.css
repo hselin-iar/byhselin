@@ -178,8 +178,8 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 }
 @media (prefers-reduced-motion:no-preference) {
   .scrub .screen video:not(.frame-ready) {opacity:0}
-  /* The last 60vh overlap the studio so the picture stays fixed until fully dark. */
-  .principle.scrub {height:400lvh;margin-bottom:-60lvh}
+  /* The last 40vh overlap the studio so the picture stays fixed until fully dark. */
+  .principle.scrub {height:440lvh;margin-bottom:-40lvh}
   .principle.scrub + .about {--studio-top:transparent}
   .principle.scrub + .about::after {content:none}
   .principle.scrub + .about .studio {
@@ -193,10 +193,37 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
     --frame:calc(var(--start) + (100vw - var(--start)) * var(--open));
     --height:calc(var(--start) * .5625 * (1 - var(--open)) + 100lvh * var(--open));
     --first:clamp(0,min((var(--p) - .18) / .075,(.5 - var(--p)) / .065),1);
-    --last:clamp(0,min((var(--p) - .51) / .075,(.86 - var(--p)) / .07),1);
+    --last:clamp(0,min((var(--p) - .51) / .075,(.87 - var(--p)) / .09),1);
     position:sticky;top:0;height:100lvh;padding:0;
-    --fade:clamp(0,(1 - var(--p)) / .2,1);
+    --fade:clamp(0,(1 - var(--p)) / .23,1);
     opacity:calc(var(--fade) * var(--fade) * (3 - 2 * var(--fade)));
+  }
+  .scrub .screen::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    opacity:clamp(0,(.19 - var(--p)) / .1,1);
+    --seam:linear-gradient(90deg,#0009 1px,#fff6 1px);
+    --cross:linear-gradient(#0009 1px,#fff6 1px);
+    background:
+      var(--seam) 18% 0/2px 100%,var(--seam) 53% 0/2px 36%,
+      var(--seam) 76% 0/2px 100%,var(--seam) 40% 100%/2px 64%,
+      var(--cross) 0 36%/76% 2px,var(--cross) 100% 68%/60% 2px,
+      var(--cross) 0 78%/18% 2px,var(--cross) 100% 21%/24% 2px;
+    background-repeat:no-repeat;
+  }
+  @media (aspect-ratio > 1/1) {
+    .scrub .film-title {
+      position:absolute;inset:0;display:block;pointer-events:none;
+      font:700 min(7vw,12lvh)/1 var(--font-display);letter-spacing:-.025em;
+      color:#c4c4c4;opacity:clamp(0,1 - 2 * var(--open),1);
+    }
+    .film-title span {
+      position:absolute;top:50%;left:calc((100% - var(--start)) / 4);
+      translate:-50% -50%;rotate:-90deg;
+    }
+    .film-title span+span {
+      left:calc(75% + var(--start) / 4);transform:scaleY(-1);
+      mask-image:linear-gradient(#000b,transparent 95%);
+    }
   }
   .scrub .saying {
     --light:clamp(0,(var(--p) - .49) / .08,1);
@@ -292,7 +319,7 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   color:#d1d1d1;margin:1.2em 0 0;max-width:40ch;text-wrap:balance;
 }
 .book {
-  grid-column:1/-1;justify-self:center;margin-top:4vw;width:308em;height:max(64px,6.5vw);
+  grid-column:1/-1;justify-self:center;margin-top:4vw;width:308em;height:max(72px,7.5vw);
   border-radius:3vw 3vw 0 0;text-align:center;background:var(--paper);color:var(--black);
 }
 .book>span {font:max(15px,1.35vw)/1.35 var(--font-body)}
@@ -395,13 +422,14 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   .web-page {transition:translate 1s ease-in-out}
   .web .proof:hover .web-page {translate:0 min(0px,var(--window-height) - var(--bar-height) - 100%)}
 }
-.social .proof {container-type:size;background:#0865f5}
-.validd {display:flex;aspect-ratio:3057/2074;height:auto;bottom:0}
-.validd img {width:calc(100% / 3);height:auto;min-width:0}
-/* On square panels, frame just the two slides that share one photograph. */
-@container (aspect-ratio < 5/4) {
-  .validd {width:150%;left:0;top:0}
+.social .proof {container-type:size;background:#dce8ff}
+.validd {display:flex;align-items:center;justify-content:center;gap:1.6cqw}
+.validd img {
+  width:min(29.5cqw,42cqh);height:auto;border-radius:1.65cqw;
+  box-shadow:0 1.3cqw 2.8cqw #173b8026;
 }
+.validd img:last-child {translate:0 -3cqh}
+.validd img:first-child,.validd img:nth-child(2) {translate:0 3cqh}
 .print img {width:106%;object-position:50% 47%}
 .interface .proof {background:#292929}
 /* Center the image and video nodes. Hide the screenshot frame on tall cards. */
@@ -442,7 +470,7 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 h3 {font:500 4.4vw/.95 var(--font-body);letter-spacing:-.038em;margin-bottom:.3em}
 main {background:var(--paper);overflow:clip}
 #contact,.signoff {font:clamp(15px,1.25vw,30px)/1.25 var(--font-body)}
-#contact {background:white;color:var(--black)}
+#contact {background:white;color:var(--black);padding-block:clamp(40px,5vw,90px)}
 .talk-cursor {
   position:fixed;top:-2px;left:-2px;z-index:3;pointer-events:none;
   width:50px;color:var(--yellow);
@@ -452,7 +480,7 @@ main {background:var(--paper);overflow:clip}
 .talk-cursor:not([hidden]) + .invitation,
 .talk-cursor:not([hidden]) + .invitation .call {cursor:none}
 .invitation {
-  position:relative;isolation:isolate;display:flex;align-items:center;margin-inline:4vw;padding:5vw 4vw;
+  position:relative;isolation:isolate;display:flex;align-items:center;margin-inline:4vw;margin-bottom:clamp(40px,5vw,90px);padding:5vw 4vw;
   background:var(--black);color:var(--paper);border-radius:0 var(--curve) var(--curve);
 }
 /* Only the rotating artwork needs clipping. Let the white tab cover the edge. */
@@ -460,10 +488,10 @@ main {background:var(--paper);overflow:clip}
 /* Fine contours of the studio folds, printed in each section's own ink. */
 .case-copy::before,.sculpture-frame::before {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:currentColor;opacity:.045;
+  background:currentColor;opacity:.11;
   mask:url(assets/fold-lines.svg) center / clamp(116px,17vw,300px) 100% repeat-x;
 }
-.sculpture-frame::before {left:32%}
+.sculpture-frame::before {left:34%;right:31%;mask-size:100% 100%;mask-repeat:no-repeat}
 .sculpture {position:absolute;right:-6%;top:50%;translate:0 -50%;width:67%;aspect-ratio:1}
 /* Cut the question into the top edge, rounding both inside corners. */
 .pitch p {
@@ -520,6 +548,12 @@ main {background:var(--paper);overflow:clip}
 @media(hover:hover) {
   .copy:hover:has(span:empty):after {content:attr(aria-label)}
 }
+.networks {
+  grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:clamp(16px,3vw,60px);
+  border-bottom:1px solid #ffffff30;padding-bottom:1vw;margin-bottom:1vw;
+}
+.networks a {display:flex;align-items:center;min-height:44px}
+.networks [aria-disabled] {color:#bfbec5;pointer-events:none}
 .links {gap:3vw}
 .links a,.to-top {gap:.35em;min-height:44px}
 .copyright {justify-self:start;font-size:.92em;color:#bfbec5}
@@ -723,7 +757,7 @@ html:has(dialog[open]) {overflow:hidden}
   .bio h3::before {content:"";position:absolute;inset:-4vw -4.6vw auto;height:1px;background:#ffffff30}
   .bio p {order:2;margin-top:8vw;font-size:clamp(16px,4.8vw,28px)}
   .bio a {order:3;font-size:clamp(14px,3.8vw,21px)}
-  .book {order:4;width:160em;height:17vw;align-self:center;border-radius:6vw 6vw 0 0;margin-top:11vw}
+  .book {order:4;width:160em;height:19vw;align-self:center;border-radius:6vw 6vw 0 0;margin-top:11vw}
   .book>span {font-size:max(14px,4vw)}
   /* The full-width folds meet both sections flush, without the desktop corner fill. */
   .bridge {position:static;width:100%;height:97em}
@@ -775,9 +809,10 @@ html:has(dialog[open]) {overflow:hidden}
     padding:0 6vw max(6vw,env(safe-area-inset-bottom));
   }
   .imprint {margin:3vw -3.5vw 0}
+  .networks {grid-row:3;justify-content:space-between;border:0;margin:0 0 3vw;padding:0}
   .links {
     grid-area:2/1/3/-1;flex-direction:column;align-items:stretch;gap:0;
-    border-top:1px solid #ffffff30;margin-bottom:6vw;
+    border-top:1px solid #ffffff30;margin-bottom:3vw;
     font-size:clamp(22px,6.5vw,34px);letter-spacing:-.03em;
   }
   .links a {min-height:2.65em;justify-content:space-between;border-bottom:1px solid #ffffff30}

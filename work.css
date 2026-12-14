@@ -20,8 +20,22 @@
 .print-stage button:focus-visible {outline:4px solid var(--yellow);outline-offset:-5px}
 .print-stage.dragging,.print-stage.dragging button {cursor:grabbing}
 @media (hover:hover) {
-  .print-stage:not(.dragging) button:hover {cursor:zoom-in}
+  body:has(.art-cursor:not([hidden])) .print-stage button:hover {cursor:none}
 }
+.art-cursor {
+  position:fixed;top:19px;left:15px;z-index:10;pointer-events:none;
+  background:#5810d6;color:white;padding:6px 10px;border-radius:0 6px 6px 6px;
+  font:500 14px/1.2 var(--font-body);white-space:nowrap;
+  filter:drop-shadow(0 2px 3px #0003);
+}
+.art-cursor::before {
+  content:"";position:absolute;top:-19px;left:-15px;width:21px;height:24px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 24'%3E%3Cpath d='M1 1L20 14L11 15L6 23Z' fill='%235810d6' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.art-cursor.flip {left:-15px;translate:-100% 0;border-radius:6px 0 6px 6px}
+.art-cursor.flip::before {left:auto;right:-15px;scale:-1 1}
+.art-cursor.above {top:-54px}
+.art-cursor.above::before {top:54px}
 .work-ruler {
   --ruler-gap:3vw;display:flex;gap:var(--ruler-gap);padding-right:var(--ruler-gap);
   background:white;border-block:1px solid #d4d4d4;

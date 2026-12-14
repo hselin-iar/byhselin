@@ -1,37 +1,37 @@
 const collections = [
   {name:'Startup Saga', type:'Digital & print', pieces:[
-    ['saga-web','Pixel art landing page for Startup Saga 5'],
-    ['saga-testimonials','Testimonials on handheld consoles'],
-    ['saga-edition','Startup Saga desktop-inspired website'],
-    ['saga-timeline','Event timeline'],
-    ['saga-pass','Startup Saga sponsor pass']
+    ['saga-web','Startup Saga 5','Pixel art landing page for Startup Saga 5'],
+    ['saga-testimonials','Startup Saga · Testimonials','Testimonials on handheld consoles'],
+    ['saga-edition','Startup Saga · Desktop','Startup Saga desktop-inspired website'],
+    ['saga-timeline','Startup Saga · Timeline','Event timeline'],
+    ['saga-pass','Startup Saga · Pass','Startup Saga sponsor pass']
   ]},
   {name:'Samanvay', type:'Apparel', pieces:[
-    ['samanvay','Classical sculpture collage on a white tee'],
-    ['samanvay-2','Earth-toned photographic tee graphic']
+    ['samanvay','Samanvay · Sculpture','Classical sculpture collage on a white tee'],
+    ['samanvay-2','Samanvay · Photo Tee','Earth-toned photographic tee graphic']
   ]},
   {name:'Event posters', type:'Print', pieces:[
-    ['saga-poster','Startup Saga 5 festival poster'],
-    ['auction','IPL Auction event poster'],
-    ['asset-1','Unnati Brand Battle poster with a blue sunburst','assets/asset-1.png'],
-    ['asset-2','Unnati Brand Battle poster with illustrations on mint','assets/asset-2.png'],
-    ['asset-3','Orange CEO in Trouble poster featuring a panda wearing headphones','assets/asset-3.png'],
-    ['asset-4','Startup Saga Next Niche poster in red','assets/asset-4.png']
+    ['saga-poster','Startup Saga · Poster','Startup Saga 5 festival poster'],
+    ['auction','IPL Auction','IPL Auction event poster'],
+    ['asset-1','Unnati · Brand Battle I','Unnati Brand Battle poster with a blue sunburst','assets/asset-1.png'],
+    ['asset-2','Unnati · Brand Battle II','Unnati Brand Battle poster with illustrations on mint','assets/asset-2.png'],
+    ['asset-3','CEO in Trouble','Orange CEO in Trouble poster featuring a panda wearing headphones','assets/asset-3.png'],
+    ['asset-4','Next Niche','Startup Saga Next Niche poster in red','assets/asset-4.png']
   ]},
   {name:'Sketchbook', type:'Fine art', pieces:[
-    ['charcoal','Sketchbook portrait in black'],
-    ['paris','A café table overlooking the Eiffel Tower'],
-    ['lobster','Watercolour lobster study'],
-    ['retriever','Golden retriever portrait']
+    ['charcoal','Charcoal Portrait','Sketchbook portrait in black'],
+    ['paris','Paris Café','A café table overlooking the Eiffel Tower'],
+    ['lobster','Lobster Study','Watercolour lobster study'],
+    ['retriever','Golden Retriever','Golden retriever portrait']
   ]},
   {name:'Night studies', type:'3D', pieces:[
-    ['tower','A tower among trees at night'],
-    ['sword','A sword in a misty landscape']
+    ['tower','Night Tower','A tower among trees at night'],
+    ['sword','Sword in the Mist','A sword in a misty landscape']
   ]},
   {name:'Interfaces', type:'UI / UX', pieces:[
-    ['scrollr-footer','Scrollr web page and waitlist form'],
-    ['scrollr','Scrollr landing page'],
-    ['phone','Dark phone interface concept']
+    ['scrollr-footer','Scrollr · Waitlist','Scrollr web page and waitlist form'],
+    ['scrollr','Scrollr · Landing Page','Scrollr landing page'],
+    ['phone','Phone Concept','Dark phone interface concept']
   ]}
 ];
 
@@ -174,8 +174,8 @@ mountInquiry();
 
 const viewer = select('.lightbox');
 const catalog = collections.flatMap(({name,pieces}) =>
-  pieces.map(([id,description,original]) => ({
-    id, name, description, preview: 'assets/work/preview/' + id + '.webp',
+  pieces.map(([id,title,description,original]) => ({
+    id, name, title, description, preview: 'assets/work/preview/' + id + '.webp',
     src: original ?? 'assets/work/' + id + (id === 'tower' ? '.jpg' : '.png')
   }))
 );
@@ -535,8 +535,9 @@ function mountPrints() {
   let width, gap, length = 0, active = -1, request = 0;
   let visible = false, paused = false, keyboardFocus = false, drag = null, moved = false;
   let dirty = true, layoutDirty = true;
-  const prints = artwork.map(({src,description}, i) => {
+  const prints = artwork.map(({src,title,description}, i) => {
     const button = document.createElement('button');
+    button.dataset.artTitle = title;
     button.hidden = true;
     button.tabIndex = -1;
     button.setAttribute('aria-haspopup','dialog');
@@ -622,6 +623,7 @@ function mountPrints() {
       const {name, description} = artwork[index];
       slider.setAttribute('aria-valuetext', `${index + 1} of ${count}, ${name}, ${description}`);
     }
+    let hovered;
     for (const print of prints) {
       const x = width / 2 + distance(print.center - position) * length - print.width / 2;
       const outside = x + print.width < -gap || x > width + gap;
@@ -629,8 +631,10 @@ function mountPrints() {
       if (button.hidden !== outside) button.hidden = outside;
       const tabIndex = print === prints[index] ? 0 : -1;
       if (button.tabIndex !== tabIndex) button.tabIndex = tabIndex;
+      if (pointerX >= x && pointerX < x + print.width) hovered = button.dataset.artTitle;
       if (!outside) button.style.transform = 'translateX(' + x + 'px)';
     }
+    if (pointerX != null) showTitle(hovered);
     if (followFocus) prints[index].button.focus({preventScroll:true});
   }
 
@@ -743,6 +747,35 @@ function mountPrints() {
     step(delta);
     if (stage.contains(event.target)) keyboardFocus = true;
   });
+  const cursor = document.createElement('div');
+  cursor.className = 'art-cursor';
+  cursor.setAttribute('aria-hidden','true');
+  cursor.hidden = true;
+  document.body.append(cursor);
+  let pointerX;
+  function showTitle(title) {
+    if (cursor.hidden !== !title) cursor.hidden = !title;
+    if (title && cursor.textContent !== title) cursor.textContent = title;
+  }
+  function hideCursor() {
+    pointerX = undefined;
+    cursor.hidden = true;
+  }
+  function follow(event) {
+    if (event.pointerType !== 'mouse' || event.buttons) return hideCursor();
+    const bounds = stage.getBoundingClientRect();
+    const dy = Math.abs(event.clientY - bounds.top - bounds.height / 2);
+    if (dy > bounds.height * (width <= 760 ? .375 : .39)) return hideCursor();
+    pointerX = event.clientX - bounds.left;
+    showTitle(event.target.dataset.artTitle);
+    cursor.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)';
+    cursor.classList.toggle('flip', event.clientX > innerWidth - 240);
+    cursor.classList.toggle('above', event.clientY > innerHeight - 65);
+  }
+
+  for (const type of ['pointerover','pointermove','pointerup']) stage.addEventListener(type,follow);
+  for (const type of ['pointerleave','pointercancel','pointerdown','click']) stage.addEventListener(type,hideCursor);
+  window.addEventListener('blur',hideCursor);
   stage.addEventListener('pointerdown',event=>{
     if (!event.isPrimary || event.button !== 0) return;
     event.target.setPointerCapture(event.pointerId);
