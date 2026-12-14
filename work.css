@@ -113,14 +113,6 @@
   background:var(--stock);color:var(--ink);font:clamp(14px,1.33vw,28px)/1.1 var(--font-body);
 }
 .case:last-child {--stock:#5810d6;--ink:var(--paper)}
-@media (width > 760px) {
-  .case {--rule:color-mix(in srgb,currentColor 24%,transparent)}
-  .case::after {
-    content:"";grid-area:1/1/2/-1;align-self:end;height:1px;margin-inline:-4vw;
-    background:var(--rule);pointer-events:none;
-  }
-  .case-link::before {content:"";align-self:stretch;width:1px;background:var(--rule);margin-right:1.4vw}
-}
 .case-copy {display:contents}
 .case h3 {
   grid-area:2/1/3/-1;margin:0;text-align:center;white-space:nowrap;
@@ -178,6 +170,76 @@
   }
   49% {z-index:0;transform:translateY(-34%) scale(.84);opacity:0}
   100% {opacity:1}
+}
+/* A ruled project sheet alongside the moving stack. */
+@media (width > 760px) {
+  .case {
+    --pad:min(3vw,56px);
+    --bar:clamp(58px,5vw,88px);
+    --rule:color-mix(in srgb,currentColor 32%,transparent);
+    padding:0;
+    grid-template-columns:39% 61%;
+    grid-template-rows:var(--bar) 1.32fr 1fr var(--bar);
+    font-size:clamp(14px,1.28vw,23px);
+  }
+  .case::after {
+    content:"";grid-area:1/1/2/-1;align-self:end;height:1px;
+    background:var(--rule);pointer-events:none;
+  }
+  .case .case-copy::before {
+    left:39%;mask-size:33.333% 100%;opacity:.085;
+  }
+  .discipline {
+    height:100%;gap:1.2em;border-right:1px solid var(--rule);
+  }
+  .discipline span {
+    display:grid;place-items:center;width:var(--bar);height:100%;padding:0;
+    background:var(--paper);color:var(--black);border:0;
+    font:700 1.35em/1 var(--font-display);
+  }
+  .case-link {
+    min-height:0;height:100%;gap:1.5em;padding-inline:1.6em;
+    background:var(--paper);color:var(--black);border-bottom-left-radius:1.7em;
+  }
+  .case-link span {font-size:1.9em}
+  .case h3 {
+    grid-area:2/1;margin:0;text-align:left;white-space:normal;text-transform:lowercase;
+    font:700 min(7.8vw,16svh)/.98 var(--font-display);letter-spacing:-.04em;
+    align-self:stretch;display:block;align-content:center;padding:2vw var(--pad);
+    border-right:1px solid var(--rule);
+  }
+  /* Limit the type measure without shortening the vertical divider. */
+  #saga-title {padding-right:max(var(--pad),calc(39vw - var(--pad) - 3.78em))}
+  /* The fixed rule runs behind the sliding corner to its vertical tangent. */
+  .case p::before {
+    content:"";grid-area:1/1;justify-self:end;width:1px;background:var(--rule);
+  }
+  .case p {
+    grid-area:3/1;align-self:stretch;display:grid;overflow:clip;max-width:none;padding:0;
+  }
+  .case p > span {
+    grid-area:1/1;align-content:center;
+    background:var(--paper);color:var(--black);border-top-right-radius:var(--curve);
+    padding:2vw var(--pad);
+    font:400 clamp(18px,2.14vw,42px)/1.12 var(--font-body);letter-spacing:-.038em;
+  }
+  .views:not([hidden]) {
+    grid-area:4/1;justify-self:stretch;height:100%;background:var(--paper);
+    color:var(--black);border-top:1px solid #24242440;
+  }
+  .views button {
+    width:var(--bar);height:100%;border-radius:0;border:0;margin:0;
+    color:var(--paper);background:var(--black);font-size:2em;
+  }
+  .views .case-play {background:transparent;color:var(--black);font-size:1.2em;border-right:1px solid #24242440}
+  .views button:is(:hover,:focus-visible) {background:var(--stock);color:var(--ink);outline-offset:-4px}
+  .views span {order:1;width:auto;flex:1;text-align:left;padding-inline:1.25em}
+  .views button:nth-of-type(2) {display:none}
+  .views button:nth-of-type(3) {order:2}
+  .cover {
+    grid-area:2/2/5/3;justify-self:center;width:min(53vw,100svh);
+    margin:calc(min(10vw,18svh) + min(4vw,7svh)) 0 min(4vw,7svh);
+  }
 }
 @media(min-width:761px) and (prefers-reduced-motion:no-preference) {
   .case:first-of-type {position:sticky;top:min(0px,100svh - var(--case-height))}

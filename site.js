@@ -337,11 +337,82 @@ for (let i = 0; i < 10; i++) {
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+// Double the resolution of a soft, coarse preview until the original takes over.
+function mountStudioPortrait() {
+  const photo = select('.photo');
+  const image = photo.querySelector('img');
+  const preview = document.createElement('canvas');
+  const ctx = preview.getContext('2d');
+  if (!ctx) return;
+  preview.setAttribute('aria-hidden','true');
+
+  let frame, ready = false, visible = false;
+  function sample(cols) {
+    const width = image.naturalWidth;
+    const height = width * photo.clientHeight / photo.clientWidth;
+    preview.width = cols;
+    preview.height = Math.round(cols * height / width);
+    // Same vertical focal point as the full-resolution image's object-position.
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, (image.naturalHeight-height)*.36, width, height,
+      0, 0, preview.width, preview.height);
+  }
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    preview.remove();
+    if (!ready || reduceMotion.matches) return;
+    sample(8);
+    preview.style.opacity = 1;
+    preview.style.filter = 'blur(3px)';
+    photo.append(preview);
+  }
+
+  function play() {
+    if (frame || !visible || !preview.isConnected) return;
+    const start = performance.now();
+    function sharpen(now) {
+      const t = Math.min(1, (now - start) / 620);
+      if (t >= 1) {
+        preview.remove();
+        frame = 0;
+        return;
+      }
+      const cols = 8 * 2 ** Math.floor(t * 5);
+      if (preview.width !== cols) sample(cols);
+      preview.style.filter = 'blur(' + 3 * (1-t) + 'px)';
+      preview.style.opacity = Math.min(1, (1-t) * 3);
+      frame = requestAnimationFrame(sharpen);
+    }
+    frame = requestAnimationFrame(sharpen);
+  }
+
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= .18;
+    if (visible) play();
+    else if (!entry.isIntersecting && entry.boundingClientRect.top > 0) reset();
+  }, {threshold:[0,.18]});
+  function sync() {
+    observer.disconnect();
+    visible = false;
+    reset();
+    if (!reduceMotion.matches) observer.observe(photo);
+  }
+  image.decode().then(() => {
+    ready = true;
+    reduceMotion.addEventListener('change', sync);
+    sync();
+  }).catch(() => preview.remove());
+}
+mountStudioPortrait();
+
 // Ease vertical wheel input at the native scroll position so sticky sections,
 // anchors and the scroll-driven film share the same coordinates.
 function mountSmoothScroll(services) {
   const slowMs = 1300;
-  const serviceStepMs = 150;
+  // Pace wheel input independently of the preview's drawing animation.
+  const serviceStepMs = 135;
   const views = document.querySelectorAll(
     '.studio, .exhibit, .case, .process ol, .samples, .invitation, .signoff'
   );
@@ -1202,6 +1273,70 @@ function mountCase(study) {
 }
 document.querySelectorAll('.case').forEach(mountCase);
 
+// The moving corner, artwork mask and size readout share one drag path.
+// Keep the artwork laid out at its final size throughout the gesture.
+function mountSampleDraw(body) {
+  const pointer = select('.draft-cursor svg').cloneNode(true);
+  const bounds = document.createElement('div');
+  bounds.className = 'sample-bounds';
+  const sheet = document.createElement('div');
+  sheet.className = 'sample-sheet';
+  sheet.append(...body.childNodes);
+  const box = document.createElement('div');
+  box.className = 'sample-selection';
+  box.setAttribute('aria-hidden','true');
+  const size = document.createElement('span');
+  for (let i = 0; i < 4; i++) box.append(document.createElement('i'));
+  box.append(pointer,size);
+  bounds.append(sheet,box);
+  body.append(bounds);
+
+  let frame, start, width, height, skimming;
+  const clamp = n => Math.min(1,Math.max(0,n));
+  function finish() {
+    entrance.disconnect();
+    cancelAnimationFrame(frame);
+    bounds.classList.remove('drawing');
+    sheet.style.removeProperty('clip-path');
+  }
+  function draw(now) {
+    const elapsed = now - start;
+    const duration = skimming ? 170 : 490;
+    const fade = skimming ? 90 : 240;
+    if (elapsed >= duration + fade || reduceMotion.matches) return finish();
+    // Press at the origin, lead slightly with the horizontal axis, then release.
+    const t = skimming ? clamp(elapsed / duration) : clamp((elapsed - 45) / (duration - 45));
+    const y = skimming ? 1 - (1-t)**3 : t*t*(3 - 2*t);
+    const x = y + .38*y*(1-y);
+    const right = (1-x)*100 + '%';
+    const bottom = (1-y)*100 + '%';
+    sheet.style.clipPath = `inset(0 ${right} ${bottom} 0)`;
+    box.style.inset = `0 ${right} ${bottom} 0`;
+    box.style.opacity = clamp((duration + fade - elapsed) / Math.min(150,fade));
+    size.hidden = x < .18;
+    size.textContent = Math.round(width*x) + ' × ' + Math.round(height*y);
+    frame = requestAnimationFrame(draw);
+  }
+  // Wait for the first preview or a toolbar jump to come into view.
+  const entrance = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || body.inert || reduceMotion.matches) return;
+    entrance.disconnect();
+    width = bounds.clientWidth;
+    height = bounds.clientHeight;
+    bounds.classList.add('drawing');
+    start = performance.now();
+    draw(start);
+  });
+  reduceMotion.addEventListener('change', finish);
+  return (open, skim) => {
+    finish();
+    if (!open || reduceMotion.matches) return;
+    skimming = skim;
+    sheet.style.clipPath = 'inset(0 100% 100% 0)';
+    entrance.observe(body);
+  };
+}
+
 // Desktop shares one preview area. Phone rows expand independently so
 // opening a later example never pulls its heading out from under a finger.
 function mountSamples() {
@@ -1213,7 +1348,7 @@ function mountSamples() {
     const source = tool.querySelector('svg');
     const slot = spine.querySelector('small');
     slot.replaceChildren(source.cloneNode(true));
-    return {tool,source,slot};
+    return {tool,source,slot, draw:mountSampleDraw(spine.nextElementSibling)};
   });
   select('.tool-strip').hidden = false;
   let current = buttons[0];
@@ -1234,15 +1369,17 @@ function mountSamples() {
     return Math.round(start + (end - start) * index / (buttons.length - 1));
   }
 
-  function expand(button, open) {
+  function expand(button, open, skim = false) {
     button.setAttribute('aria-expanded', open);
     button.setAttribute('aria-disabled', open && !stacked.matches);
     button.nextElementSibling.inert = !open;
-    pairs[buttons.indexOf(button)].tool.setAttribute('aria-pressed', open);
+    const pair = pairs[buttons.indexOf(button)];
+    if (pair.tool.getAttribute('aria-pressed') !== String(open)) pair.draw(open, skim);
+    pair.tool.setAttribute('aria-pressed', open);
   }
 
-  function openOnly(button) {
-    buttons.forEach(item => expand(item, item === button));
+  function openOnly(button, skim = false) {
+    buttons.forEach(item => expand(item, item === button, skim));
   }
 
   function sync() {
@@ -1308,7 +1445,7 @@ function mountSamples() {
       : buttons.indexOf(current) + direction;
     if (!buttons[index]) return null;
     current = buttons[index];
-    sync();
+    openOnly(current, !entering);
     return rowPosition(index);
   }
   return {
@@ -1478,7 +1615,10 @@ mountWordmark();
 // The accessible title stays intact while its two visual halves shuffle.
 function mountProcess() {
   const phone = matchMedia('(max-width:760px)');
-  const previews = ['samanvay','gigsfield-workflow','charcoal','saga-web','saga-poster'];
+  const previews = [
+    'work/preview/samanvay', 'work/preview/gigsfield-workflow', 'work/preview/charcoal',
+    'figma/studio', 'work/saga-cover'
+  ];
   const breaks = ['get to','re','sketch','review','refine'];
   const rows = Array.from(document.querySelectorAll('.process li'));
   let active;
@@ -1524,7 +1664,7 @@ function mountProcess() {
     const image = new Image();
     image.alt = '';
     image.loading = 'lazy';
-    image.src = 'assets/work/preview/' + previews[index] + '.webp';
+    image.src = 'assets/' + previews[index] + '.webp';
     const pixels = document.createElement('canvas');
     pixels.setAttribute('aria-hidden','true');
     const ctx = pixels.getContext('2d');
@@ -1609,9 +1749,8 @@ prepareImages.observe(select('.process'));
 // Trigger the type itself. A testimonial starts well below its card's top edge.
 function mountTypeMotion() {
   const passages = [...document.querySelectorAll([
-    '.testimonials blockquote', '.bio p', '.case-copy h3', '.case-copy p',
-    '.sample-body p'
-  ].join(','))].filter(el => !el.childElementCount);
+    '.testimonials blockquote', '.bio p', '.case-copy h3', '.case-copy p'
+  ].join(','))].filter(el => !el.childElementCount || el.matches('.case-copy p'));
 
   function splitText(el, byLetter) {
     const text = el.textContent;
@@ -1660,11 +1799,11 @@ function mountTypeMotion() {
     for (const el of passages) {
       el.classList.remove('reading');
       if (reduceMotion.matches) {
-        if (el.childElementCount) el.textContent = el.textContent;
+        if (el.childElementCount && !el.matches('.case-copy p')) el.textContent = el.textContent;
         continue;
       }
       if (el.matches('.case h3')) splitText(el, true);
-      else if (el.matches('blockquote, .sample-body p')) splitText(el, false);
+      else if (el.matches('blockquote')) splitText(el, false);
       observer.observe(el);
     }
   }
@@ -1827,7 +1966,7 @@ function mountScrollMotion() {
   new ResizeObserver(measureLetters).observe(title);
   document.fonts.ready.then(measureLetters);
   const cues = document.querySelectorAll([
-    '.photo', '.staircase',
+    '.staircase',
     '.spine', '#contact-title', '.imprint'
   ].join(','));
   const playing = new Set();
