@@ -82,8 +82,8 @@ function mountInquiry() {
   const note = select('.inquiry-note');
   const types = {
     consultation: {
-      label:'Free consultation', title:'let’s talk', action:'Request a call',
-      confirmation:'Keep an eye on your inbox. We’ll email you to set up your free call.'
+      label:'Free consultation', title:'let’s talk', action:'Reach me by email',
+      confirmation:'Keep an eye on your inbox. We’ll get back to you by email about your project.'
     },
     application: {
       label:'Role application', title:'join us', action:'Apply for a role',
@@ -337,73 +337,20 @@ for (let i = 0; i < 10; i++) {
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Double the resolution of a soft, coarse preview until the original takes over.
+// Let the portrait settle once inside the fixed card crop.
 function mountStudioPortrait() {
-  const photo = select('.photo');
-  const image = photo.querySelector('img');
-  const preview = document.createElement('canvas');
-  const ctx = preview.getContext('2d');
-  if (!ctx) return;
-  preview.setAttribute('aria-hidden','true');
-
-  let frame, ready = false, visible = false;
-  function sample(cols) {
-    const width = image.naturalWidth;
-    const height = width * photo.clientHeight / photo.clientWidth;
-    preview.width = cols;
-    preview.height = Math.round(cols * height / width);
-    // Same vertical focal point as the full-resolution image's object-position.
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, 0, (image.naturalHeight-height)*.36, width, height,
-      0, 0, preview.width, preview.height);
-  }
-
-  function reset() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    preview.remove();
-    if (!ready || reduceMotion.matches) return;
-    sample(8);
-    preview.style.opacity = 1;
-    preview.style.filter = 'blur(3px)';
-    photo.append(preview);
-  }
-
-  function play() {
-    if (frame || !visible || !preview.isConnected) return;
-    const start = performance.now();
-    function sharpen(now) {
-      const t = Math.min(1, (now - start) / 620);
-      if (t >= 1) {
-        preview.remove();
-        frame = 0;
-        return;
-      }
-      const cols = 8 * 2 ** Math.floor(t * 5);
-      if (preview.width !== cols) sample(cols);
-      preview.style.filter = 'blur(' + 3 * (1-t) + 'px)';
-      preview.style.opacity = Math.min(1, (1-t) * 3);
-      frame = requestAnimationFrame(sharpen);
-    }
-    frame = requestAnimationFrame(sharpen);
-  }
-
+  if (reduceMotion.matches) return;
+  const image = select('.photo img');
   const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= .18;
-    if (visible) play();
-    else if (!entry.isIntersecting && entry.boundingClientRect.top > 0) reset();
-  }, {threshold:[0,.18]});
-  function sync() {
+    if (!entry.isIntersecting) return;
     observer.disconnect();
-    visible = false;
-    reset();
-    if (!reduceMotion.matches) observer.observe(photo);
-  }
-  image.decode().then(() => {
-    ready = true;
-    reduceMotion.addEventListener('change', sync);
-    sync();
-  }).catch(() => preview.remove());
+    if (!reduceMotion.matches) image.animate([
+      {opacity:.45, transform:'scale(1.035)'},
+      {opacity:1, transform:'scale(1)'}
+    ], {duration:620, easing:'cubic-bezier(.22,.65,.32,1)'});
+  });
+  if (image.complete) observer.observe(image);
+  else image.addEventListener('load', () => observer.observe(image), {once:true});
 }
 mountStudioPortrait();
 
@@ -565,7 +512,7 @@ function mountSmoothScroll(services) {
 
 // Give the next section a head start, including slides and collapsed samples
 // that the browser's own lazy loading can otherwise skip until interaction.
-const lookAhead = {rootMargin: Math.max(3200, innerHeight * 5) + 'px 0px'};
+const lookAhead = {rootMargin: Math.max(800, innerHeight * 1.5) + 'px 0px'};
 function prepareSection(section) {
   for (const image of section.querySelectorAll('img[loading="lazy"]')) {
     image.loading = 'eager';
@@ -1111,7 +1058,6 @@ function openStudy(link, front) {
   const rect = front.getBoundingClientRect();
   reader.querySelector('h2').textContent = study.querySelector('h3').textContent;
   reader.dataset.study = id;
-  reader.querySelector('.reader-index').textContent = study.querySelector('.discipline span').textContent;
   pages.replaceChildren(content);
   reader.showModal();
   reader.scrollTop = 0;
@@ -1149,11 +1095,10 @@ reader.addEventListener('close', () => {
 
 function mountCase(study) {
   const views = study.querySelector('.views');
-  const [play, prev, next] = views.querySelectorAll('button');
   const caption = views.querySelector('span');
   const cover = study.querySelector('.cover');
   const images = [...cover.querySelectorAll('img')];
-  let current = 0, visible = false, paused = false, timer, start;
+  let current = 0, visible = false, timer, start;
 
   // Pin the first project only once the bottom of its controls is in view.
   if (study.matches(':first-of-type')) {
@@ -1181,7 +1126,7 @@ function mountCase(study) {
     }, 3600);
   }
   function canPlay() {
-    return visible && !paused && !start && !reader.open && !document.hidden && !reduceMotion.matches;
+    return visible && !start && !reader.open && !document.hidden && !reduceMotion.matches;
   }
 
   function move(step, pull = 0) {
@@ -1204,19 +1149,11 @@ function mountCase(study) {
 
   function playback() {
     if (reduceMotion.matches) images.forEach(image => image.classList.remove('leaving'));
-    play.setAttribute('aria-label', paused ? 'Play previews' : 'Pause previews');
-    play.classList.toggle('paused', paused);
-    caption.setAttribute('aria-live', paused || reduceMotion.matches ? 'polite' : 'off');
+    caption.setAttribute('aria-live', reduceMotion.matches ? 'polite' : 'off');
     schedule();
   }
   caption.textContent = images[current].dataset.view;
   views.hidden = false;
-  play.onclick = () => {
-    paused = !paused;
-    playback();
-  };
-  prev.onclick = () => move(-1);
-  next.onclick = () => move(1);
   playback();
   reduceMotion.addEventListener('change', playback);
   document.addEventListener('visibilitychange', schedule);
@@ -1267,6 +1204,8 @@ function mountCase(study) {
   }
   link.onpointerup = link.onpointercancel = link.onlostpointercapture = releaseCard;
   link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     if (dragged && event.detail) return;
     openStudy(link, images[current]);
   });
@@ -1569,7 +1508,8 @@ function mountWorksEye() {
     visible = entry.isIntersecting;
     eye.classList.toggle('watching', visible);
     schedule();
-  }).observe(eye);
+  // Observe the static heading so blinking cannot change its own intersection.
+  }, {rootMargin:'64px 0px'}).observe(select('#works-title'));
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch' || reduceMotion.matches) return;
     pointer = event;
@@ -1914,7 +1854,7 @@ function mountQuoteFilm() {
     const compact = matchMedia('(max-width:760px), (max-height:540px)').matches;
     video.src = compact || navigator.connection?.saveData ? video.dataset.mobile : video.dataset.src;
     video.load();
-  }, {rootMargin:'1800px 0px'});
+  }, {rootMargin:'500px 0px'});
   // Some local static servers don't support byte ranges.
   video.addEventListener('canplay', async () => {
     if (video.seekable.length && video.seekable.end(0)) return;

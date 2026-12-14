@@ -1,0 +1,11 @@
+@font-face{font-family:Host;src:url(/assets/fonts/host.ttf);font-display:swap}
+@font-face{font-family:Cinea;src:url(/assets/fonts/cinea-demo.ttf);font-display:swap}
+body{margin:0;background:#ffd000;color:#191919;font:clamp(18px,1.6vw,26px)/1.45 Host,sans-serif;letter-spacing:-.025em}
+.purple{background:#5810d6;color:white}.purple header img{filter:invert(1)}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:1.5rem 4vw;font-size:clamp(16px,1.4vw,22px)}
+header{border-bottom:1px solid}header img{height:1.5em;margin-right:.55em}header a:first-child{display:flex;align-items:center;font-size:1.3em}
+a{color:inherit;text-underline-offset:.16em}header a,footer a{text-decoration:none}a:hover{text-decoration:underline}
+h1,h2{font:normal 11vw/.98 Cinea,Host,sans-serif;text-transform:lowercase;letter-spacing:-.04em;margin:5vw 4vw 3vw}
+h2{font-size:clamp(32px,4vw,76px);margin:1.5em 0 .5em}
+main>p,section{max-width:52ch;margin:2rem 4vw 5vw}main>img{display:block;width:100%;height:auto}section{margin-inline:auto;padding:1rem 5vw 2rem}section h2:first-child{margin-top:.5em}
+footer{background:#191919;color:white;padding-block:3rem;border-radius:5vw 5vw 0 0}

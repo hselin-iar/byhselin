@@ -94,6 +94,9 @@ h1 {font-size:inherit;font-weight:400}
 }
 .menu-toggle {display:none}
 @media (min-width:761px) {
+  .hello {left:auto;right:517em;border-radius:16em 16em 16em 0}
+}
+@media (min-width:761px) {
   /* The pill centres follow the monitor silhouette on the 1440-wide frame. */
   .shortcuts {position:absolute;inset:0;pointer-events:none}
   .shortcuts a,.clients-link {position:absolute}
@@ -151,7 +154,7 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 .film-title {display:none}
 .film-cursor {
   position:fixed;top:0;left:0;z-index:1;pointer-events:none;user-select:none;
-  padding:6px 9px;border-radius:6px;background:#303030;color:white;
+  padding:6px 9px;border-radius:6px;background:#513080;color:white;
   font:400 12px/1.2 var(--font-body);white-space:nowrap;
   translate:clamp(6px,var(--x) - 50%,100vw - 100% - 6px)
             clamp(6px,var(--y) - 50%,100dvh - 100% - 6px);
@@ -305,18 +308,21 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   line-height:normal;white-space:nowrap;
 }
 .studio h2 {grid-column:1/-1;margin:.2636em 0 2.5vw}
-.photo {position:relative;overflow:hidden;width:100%;aspect-ratio:90.8/96;border-radius:9vw 0 0}
-.photo img,.photo canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
-.photo canvas {pointer-events:none;object-fit:fill;image-rendering:pixelated}
-/* Carry the gallery's fine rules into the gap between the portrait and the bio. */
+.photo {position:relative;overflow:hidden;width:100%;aspect-ratio:90.8/96}
+.photo img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 @media (width > 760px) {
-  .photo {grid-area:2/1}
-  .bio {grid-area:2/2}
-  .studio::before {
-    content:"";grid-area:2/1/3/-1;align-self:stretch;margin:-1.75vw -3vw -2vw;
-    border-block:1px solid #ffffff30;pointer-events:none;
-    background:linear-gradient(#ffffff30 0 0) 45.3% center / 1px 100% no-repeat;
+  .studio {grid-template-rows:auto minmax(41.75vw,auto) auto;overflow:clip}
+  .photo {
+    grid-area:2/1/4/2;align-self:stretch;width:auto;aspect-ratio:auto;
+    margin:-1.75vw -3vw 0;
   }
+  .bio {grid-area:2/2}
+  .studio .book {grid-row:3;position:relative;z-index:1}
+  .studio::before {
+    content:"";grid-area:2/2;align-self:stretch;margin:-1.75vw -3vw -2vw;
+    border-block:1px solid #ffffff30;pointer-events:none;
+  }
+  .process {padding-bottom:clamp(32px,4vw,80px)}
 }
 .bio a {
   display:flex;width:fit-content;min-height:44px;align-items:center;gap:.5em;
@@ -505,7 +511,11 @@ main {background:var(--paper);overflow:clip}
 /* Only the rotating artwork needs clipping. Let the white tab cover the edge. */
 .sculpture-frame {position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
 /* Fine contours of the studio folds, printed in each section's own ink. */
-.case-copy::before,.sculpture-frame::before {
+.sculpture-frame::after {
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  box-shadow:inset 0 1.1vw 2.6vw #000b,inset 0 0 .65vw #0009;
+}
+.sculpture-frame::before {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:currentColor;opacity:.11;
   mask:url(assets/fold-lines.svg) center / clamp(116px,17vw,300px) 100% repeat-x;
@@ -920,8 +930,8 @@ html:has(dialog[open]) {overflow:hidden}
 @keyframes open-sample {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
 @media (min-width:761px) and (prefers-reduced-motion:no-preference) {
   .bridge {transform-origin:top;scale:calc(1 + 1.5 * var(--unfold,0)) 1}
-  /* Match the monitor image's 50% 65% zoom centre in hero coordinates. */
-  .shortcuts {transform-origin:1046em 769em;scale:var(--monitor-scale)}
+  /* The brush tip in hero coordinates, matching the image origin below. */
+  .shortcuts {transform-origin:926em 530em;translate:0 calc(var(--monitor-travel) * var(--drift));scale:calc(1 + var(--monitor-zoom) * var(--drift))}
   .shortcuts a {animation:deal-link .66s .16s cubic-bezier(.22,.72,.22,1.14) backwards}
   .shortcuts a:first-child {animation-delay:.07s}
   .shortcuts a:last-child {animation-delay:.25s}
@@ -932,8 +942,16 @@ html:has(dialog[open]) {overflow:hidden}
 }
 @media (prefers-reduced-motion:no-preference) {
   :root {--snap:cubic-bezier(.2,.8,.16,1)}
-  .hero {--monitor-scale:calc(1 + .08 * var(--exit,0))}
-  .monitor img {transform-origin:50% 65%;scale:var(--monitor-scale)}
+  .hero {
+    --drift:calc(var(--exit,0) * (2 - var(--exit,0)));
+    --monitor-travel:96em;
+    --monitor-zoom:.065;
+  }
+  .monitor img {transform-origin:36% 42%}
+  .monitor img {
+    translate:0 calc(var(--monitor-travel) * var(--drift));
+    scale:calc(1 + var(--monitor-zoom) * var(--drift));
+  }
   .pleats {translate:0 calc(-22% * var(--exit,0))}
 
   /* Overlap the film by a viewport of sticky travel. All four layers stay
@@ -1022,6 +1040,7 @@ html:has(dialog[open]) {overflow:hidden}
 @media (max-width:760px) and (prefers-reduced-motion:no-preference) {
   /* Grow from the 160-unit contact link to the 390-unit phone frame. */
   .bridge {scale:calc((160 + 230 * var(--unfold,0)) / 390) 1}
+  .hero {--monitor-travel:36em;--monitor-zoom:.055}
   .client-stack {--pin:min(8svh, 100svh - 360em)}
   .testimonials figure:nth-child(2) {top:calc(var(--pin) + 16em)}
   .testimonials figure:last-child {top:calc(var(--pin) + 34em)}
@@ -1030,3 +1049,7 @@ html:has(dialog[open]) {overflow:hidden}
   :root {scroll-behavior:auto}
   *,*::before,*::after {animation:none!important;transition:none!important}
 }
+.privacy-note {font:400 14px/1.4 var(--font-body);color:#454545}
+.privacy-note a {text-decoration:underline;text-underline-offset:.16em}
+.studio .book:focus-visible {outline:3px solid var(--yellow);outline-offset:-5px}
+.inquiry :focus-visible,.reader-bar :focus-visible {outline:3px solid currentColor;outline-offset:3px}

@@ -14,3 +14,11 @@
 *.sqlite*
 *.pem
 *.key
+!/404.html
+!/_headers
+!/pages.css
+!/robots.txt
+!/sitemap.xml
+!/privacy/
+!/gigsfield/
+!/startup-saga/
