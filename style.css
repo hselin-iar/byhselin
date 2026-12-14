@@ -311,12 +311,12 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
 .photo {position:relative;overflow:hidden;width:100%;aspect-ratio:90.8/96}
 .photo img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
 @media (width > 760px) {
-  .studio {grid-template-rows:auto minmax(41.75vw,auto) auto;overflow:clip}
+  .studio {grid-template-rows:auto minmax(47vw,auto) auto;overflow:clip}
   .photo {
     grid-area:2/1/4/2;align-self:stretch;width:auto;aspect-ratio:auto;
     margin:-1.75vw -3vw 0;
   }
-  .bio {grid-area:2/2}
+  .bio {grid-area:2/2;padding:4vw 2.5vw}
   .studio .book {grid-row:3;position:relative;z-index:1}
   .studio::before {
     content:"";grid-area:2/2;align-self:stretch;margin:-1.75vw -3vw -2vw;
@@ -338,10 +338,21 @@ figcaption {margin:1.125em 0 0 .5625em;font-size:24em;font-weight:300}
   color:#d1d1d1;margin:1.2em 0 0;max-width:40ch;text-wrap:balance;
 }
 .book {
-  grid-column:1/-1;justify-self:center;margin-top:4vw;width:308em;height:max(72px,7.5vw);
+  grid-column:1/-1;justify-self:center;margin-top:4vw;width:308em;height:max(96px,9.5vw);
   border-radius:3vw 3vw 0 0;text-align:center;background:var(--paper);color:var(--black);
 }
 .book>span {font:max(15px,1.35vw)/1.35 var(--font-body)}
+@media (width > 760px) {
+  .bio h3,.bio p {
+    font:380 clamp(21px,2.05vw,42px)/1.38 var(--font-body);
+    letter-spacing:-.018em;max-width:none;
+  }
+  .bio h3 {color:var(--paper)}
+  .bio em {font-weight:inherit}
+  .bio p {color:#bdbdbd;text-wrap:pretty}
+  .bio a,.book>span {font-size:clamp(16px,1.35vw,26px)}
+  .bio a {margin-top:2vw}
+}
 /* Extend 1px above and 2px below to cover rounding at fractional zoom. */
 .bridge {position:absolute;width:307.868em;height:calc(248em + 3px);left:566em;bottom:-2px}
 /* Keep the purple corner fill behind the white folds at the join. */

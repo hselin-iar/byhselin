@@ -376,6 +376,11 @@ function mountSmoothScroll(services) {
         // Frame the portrait, bio and booking link below the oversized heading.
         const photo = view.querySelector('.photo').getBoundingClientRect();
         if (box.height <= vh) return center;
+        if (photo.height > vh && innerWidth > 760) {
+          // Keep the project tab in view without scrolling past the opening line.
+          const bio = view.querySelector('.bio').getBoundingClientRect();
+          return scrollY + Math.min(bio.top, photo.bottom - vh + vh * .03);
+        }
         const inset = Math.min(vh * .07, (vh - photo.height) / 2);
         return photo.top + scrollY - inset;
       }
