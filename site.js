@@ -63,9 +63,10 @@ mountStudioMenu();
 function mountInquiry() {
   const dialog = select('.inquiry');
   const form = select('#inquiry-form');
-  const onPages = location.hostname.endsWith('.github.io');
-  const recipient = select('.email').textContent.trim();
-  if (onPages) form.action = 'https://formsubmit.co/ajax/' + recipient;
+  // FormSubmit posts straight from the browser on every host: the Pages deploy has no
+  // /api/inquiries endpoint, and the studio inbox is the address FormSubmit delivers to.
+  const recipient = 'byhselin@gmail.com';
+  form.action = 'https://formsubmit.co/ajax/' + recipient;
   const result = select('.inquiry-result');
   const title = select('#inquiry-title');
   const submit = form.querySelector('button');
@@ -125,17 +126,13 @@ function mountInquiry() {
     note.textContent = '';
     action.textContent = 'Sending…';
     try {
-      const fields = onPages
-        ? {name, email, request:copy.label, _subject:'Byhselin — ' + copy.label, _url:location.origin + location.pathname}
-        : {kind, name, email};
+      const fields = {name, email, request:copy.label, _subject:'Byhselin — ' + copy.label, _url:location.origin + location.pathname};
       const response = await fetch(form.action, {
         method:'POST', redirect:'error', signal:controller.signal,
         headers:{'Content-Type':'application/json', Accept:'application/json'},
         body:JSON.stringify(fields)
       });
-      const confirmed = onPages
-        ? response.ok && String((await response.json()).success) === 'true'
-        : response.status === 201;
+      const confirmed = response.ok && String((await response.json()).success) === 'true';
       if (request !== controller) return;
       if (!confirmed) throw new Error('Submission unconfirmed');
       const height = dialog.offsetHeight;
