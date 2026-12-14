@@ -36,7 +36,8 @@ h2 {font-family:var(--font-display);line-height:1}
 .backdrop {background:#242424;left:616.1em;top:621em;width:844.9em;height:496.325em;border-radius:141.554em}
 .monitor {left:616.1em;top:95em;width:844.63em;height:1036em;overflow:hidden}
 .monitor img {width:101.75%;height:100.03%}
-.logo {font-size:1.16em;top:22em;left:38em;height:42em;display:flex;align-items:center;gap:16.47em}
+.logo,.consult {font-size:1.05em;top:25em}
+.logo {left:42em;height:42em;display:flex;align-items:center;gap:16.47em}
 .symbol {width:20.54em}
 .signature {position:relative;width:121.2em;height:32.4em;translate:0 2.5em}
 .signature img {position:absolute;width:100%;animation:write var(--cycle) linear infinite backwards}
@@ -56,8 +57,8 @@ h2 {font-family:var(--font-display);line-height:1}
 @keyframes write-i {0%,7.726% {clip-path:inset(100% 0 0)} 8.368%,100% {clip-path:inset(0)}}
 @keyframes write-n {0%,8.448% {clip-path:inset(0 20% 0 0)} 9.325%,100% {clip-path:inset(0)}}
 .consult,.book {display:grid;place-items:center}
-.consult {font-size:1.18em;top:22em;right:37em;padding:12.628em 18.942em;background:var(--yellow);transition:background .25s,color .25s}
-.consult span {font:15.785em var(--font-body);white-space:nowrap}
+.consult {right:42em;padding:0 18.942em;background:var(--yellow);transition:background .25s,color .25s}
+.consult span {font:17em var(--font-body);white-space:nowrap}
 .consult:hover,.clients-link:hover {background:#242424;color:var(--yellow)}
 h1 {font-size:inherit;font-weight:400}
 .hello,.based {
@@ -94,6 +95,9 @@ h1 {font-size:inherit;font-weight:400}
 }
 .menu-toggle {display:none}
 @media (min-width:761px) {
+  .logo,.consult {height:38.5274em}
+  .logo {gap:14.82em}
+  .logo > .symbol,.logo > .signature {font-size:.9em}
   .hello {left:auto;right:517em;border-radius:16em 16em 16em 0}
 }
 @media (min-width:761px) {
@@ -736,8 +740,9 @@ html:has(dialog[open]) {overflow:hidden}
   .lightbox #next::before {content:"";position:absolute;left:0;width:1px;height:20px;background:#ffffff45}
 }
 @media (min-width:761px) and (max-width:1100px) {
-  .consult {right:28em;top:16em;font-size:1.52em}
-  .logo {left:29em;top:16em;font-size:1.5em}
+  .logo,.consult {top:18em;font-size:1.4em}
+  .consult {right:31em}
+  .logo {left:31em}
   .shortcuts a {padding:5em 10em}
   .shortcuts span {font-size:20em;line-height:1.3}
   .shortcuts a:nth-child(1) {left:1152em;top:307em;--angle:39deg;--deal-x:79em;--deal-y:90em}
@@ -759,7 +764,7 @@ html:has(dialog[open]) {overflow:hidden}
     height:76em;padding:0 10em 0 20em;gap:10em;
   }
   .logo {position:static;font-size:.86em;margin-right:auto}
-  .consult {position:static;padding:0;min-height:44px;background:none}
+  .consult {position:static;font-size:1.18em;padding:0;min-height:44px;background:none}
   .consult span {font-size:max(12px,14em);text-decoration:underline;text-underline-offset:.25em}
   .consult:hover {color:var(--black);background:none}
   .consult:hover span {text-decoration-color:var(--yellow);text-decoration-thickness:3px}
@@ -957,6 +962,21 @@ html:has(dialog[open]) {overflow:hidden}
     --drift:calc(var(--exit,0) * (2 - var(--exit,0)));
     --monitor-travel:96em;
     --monitor-zoom:.065;
+  }
+  .hello,.based {animation:message-pop .32s ease-out backwards}
+  .headline {animation:headline-slide .46s .12s ease-out backwards}
+  .based {animation-delay:.42s}
+  @keyframes message-pop {
+    from {transform:scale(0)}
+    60% {transform:scale(1.09)}
+    82% {transform:scale(.98)}
+    to {transform:none}
+  }
+  @keyframes headline-slide {
+    from {transform:translateX(-106%);animation-timing-function:cubic-bezier(.22,.72,.32,1)}
+    64% {transform:translateX(2.4%)}
+    84% {transform:translateX(-.55%)}
+    to {transform:none}
   }
   .monitor img {transform-origin:36% 42%}
   .monitor img {
