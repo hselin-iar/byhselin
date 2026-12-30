@@ -63,13 +63,14 @@ mountStudioMenu();
 function mountInquiry() {
   const dialog = select('.inquiry');
   const form = select('#inquiry-form');
-  // The hosted forms have a separate delivery address from the public mailto.
   const staticPreview = ['127.0.0.1:8000','localhost:8000'].includes(location.host);
-  const useFormSubmit = staticPreview || location.hostname.endsWith('.github.io') ||
-    location.hostname === 'www.byhselin.com' ||
+  const hosted = staticPreview || location.hostname.endsWith('.github.io') ||
+    location.hostname === 'www.byhselin.com' || location.hostname === 'byhselin.com' ||
     location.hostname === 'byhselin.pages.dev' || location.hostname.endsWith('.byhselin.pages.dev');
-  const recipient = select('.email').textContent.trim();
-  if (useFormSubmit) form.action = 'https://formsubmit.co/ajax/byhselin@gmail.com';
+  // Only the public Web3Forms form key belongs in the HTML. Keep the local API separate.
+  const formKey = form.dataset.web3formsKey;
+  const configured = !hosted || /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(formKey || '');
+  const endpoint = hosted ? 'https://api.web3forms.com/submit' : form.action;
   const message = form.elements.namedItem('message');
   const count = form.querySelector('.message-count');
   function updateCount() {
@@ -81,14 +82,20 @@ function mountInquiry() {
   const submit = form.querySelector('button');
   const action = submit.querySelector('span');
   const note = select('.inquiry-note');
+  function showProblem(text) {
+    const email = document.createElement('a');
+    email.href = select('.email').href;
+    email.textContent = select('.email').textContent.trim();
+    note.replaceChildren(text + ' You can email ', email, ' directly.');
+  }
   const types = {
     consultation: {
-      label:'Free consultation', title:'let’s talk', action:'Reach me by email',
-      confirmation:'Keep an eye on your inbox. We’ll get back to you by email about your project.'
+      label:'Free consultation', title:'let’s talk', action:'Send enquiry',
+      confirmation:'Your consultation request was submitted.'
     },
     application: {
       label:'Role application', title:'join us', action:'Apply for a role',
-      confirmation:'Keep an eye on your inbox. We’ll email you once we’ve reviewed your application.'
+      confirmation:'Your application was submitted.'
     }
   };
   let kind, request;
@@ -109,6 +116,8 @@ function mountInquiry() {
       note.textContent = '';
       result.hidden = true;
       form.hidden = false;
+      submit.disabled = !configured;
+      if (!configured) showProblem('This form is unavailable. Nothing has been sent.');
       dialog.showModal();
       dialog.scrollTop = 0;
     });
@@ -127,7 +136,7 @@ function mountInquiry() {
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (request) return;
+    if (request || !configured) return;
     const name = form.elements.namedItem('name').value.trim();
     const email = form.elements.email.value.trim();
     const copy = types[kind];
@@ -138,18 +147,21 @@ function mountInquiry() {
     submit.disabled = true;
     note.textContent = '';
     action.textContent = 'Sending…';
+    let confirmed = false;
     try {
-      const fields = useFormSubmit
-        ? {name, email, request:copy.label, _subject:'Byhselin — ' + copy.label, _url:location.origin + location.pathname}
-        : {kind, name, email};
+      const fields = {kind, name, email};
+      if (hosted) {
+        fields.access_key = formKey;
+        fields.subject = 'Byhselin — ' + copy.label;
+      }
       if (kind === 'consultation' && message.value.trim()) fields.message = message.value.trim();
-      const response = await fetch(form.action, {
+      const response = await fetch(endpoint, {
         method:'POST', redirect:'error', signal:controller.signal,
         headers:{'Content-Type':'application/json', Accept:'application/json'},
         body:JSON.stringify(fields)
       });
-      const confirmed = useFormSubmit
-        ? response.ok && String((await response.json()).success) === 'true'
+      confirmed = hosted
+        ? response.ok && (await response.json())?.success === true
         : response.status === 201;
       if (request !== controller) return;
       if (!confirmed) throw new Error('Submission unconfirmed');
@@ -174,7 +186,14 @@ function mountInquiry() {
       }
     } catch {
       if (request !== controller) return;
-      note.textContent = 'We couldn’t confirm receipt. Try again or email ' + recipient + '.';
+      if (confirmed) {
+        // A failed animation after acceptance must not prompt another submission.
+        form.hidden = true;
+        result.querySelector('p').textContent = copy.confirmation;
+        result.hidden = false;
+      } else {
+        showProblem('We couldn’t confirm receipt.');
+      }
     } finally {
       clearTimeout(timeout);
       if (request === controller) {
