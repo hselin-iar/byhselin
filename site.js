@@ -66,6 +66,7 @@ function mountInquiry() {
   // The hosted forms have a separate delivery address from the public mailto.
   const staticPreview = ['127.0.0.1:8000','localhost:8000'].includes(location.host);
   const useFormSubmit = staticPreview || location.hostname.endsWith('.github.io') ||
+    location.hostname === 'www.byhselin.com' ||
     location.hostname === 'byhselin.pages.dev' || location.hostname.endsWith('.byhselin.pages.dev');
   const recipient = select('.email').textContent.trim();
   if (useFormSubmit) form.action = 'https://formsubmit.co/ajax/byhselin@gmail.com';
